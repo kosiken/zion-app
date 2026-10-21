@@ -6,9 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "set-role": "node --experimental-strip-types scripts/set-role.mts",
+    "seed": "node --experimental-strip-types scripts/seed-content.mts"
   },
   "dependencies": {
+    "@zion/theme": "*",
     "firebase": "13.0.0",
     "firebase-admin": "14.5.0",
     "next": "16.4.2",

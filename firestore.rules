@@ -3,11 +3,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function editor() {
-      return signedIn() && get(/databases/$(database)/documents/triviaEditors/$(request.auth.uid)).data.enabled == true;
+      return signedIn() && request.auth.token.role in ['owner', 'editor'];
     }
     function validQuestion() {
-      return request.resource.data.keys().hasAll(['q', 'options', 'answer', 'ref', 'difficulty', 'published', 'createdAt', 'updatedAt'])
-        && request.resource.data.keys().hasOnly(['q', 'options', 'answer', 'ref', 'difficulty', 'published', 'createdAt', 'updatedAt'])
+      return request.resource.data.keys().hasAll(['q', 'options', 'answer', 'ref', 'difficulty', 'setId', 'published', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['q', 'options', 'answer', 'ref', 'difficulty', 'setId', 'published', 'createdAt', 'updatedAt'])
         && request.resource.data.q is string && request.resource.data.q.size() > 0
         && request.resource.data.options is list && request.resource.data.options.size() == 4
         && request.resource.data.options[0] is string && request.resource.data.options[1] is string
@@ -15,19 +15,69 @@ service cloud.firestore {
         && request.resource.data.answer is int && request.resource.data.answer >= 0 && request.resource.data.answer <= 3
         && request.resource.data.ref is string && request.resource.data.ref.size() > 0
         && request.resource.data.difficulty in ['easy', 'medium', 'hard']
+        && request.resource.data.setId is string && request.resource.data.setId.size() > 0
         && request.resource.data.published is bool
         && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp;
     }
 
+    // Legacy: access now comes from the `role` custom claim. Rules unchanged; nothing reads it any more.
     match /triviaEditors/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, write: if false;
+    }
+
+    // Pending CMS invites, keyed by lowercased email. Admin SDK only.
+    match /cmsInvites/{email} {
+      allow read, write: if false;
     }
 
     match /triviaQuestions/{questionId} {
       allow get, list: if (signedIn() && resource.data.published == true) || editor();
       allow create, update: if editor() && validQuestion();
       allow delete: if false;
+    }
+
+    // Trivia sets. Written only by the CMS (Admin SDK).
+    match /triviaSets/{setId} {
+      allow get, list: if (signedIn() && resource.data.published == true) || editor();
+      allow write: if false;
+    }
+
+    // Trivia leaderboard. Written only by the CMS scoring API (Admin SDK).
+    match /leaderboardCycles/{cycleId} {
+      allow get, list: if signedIn();
+      allow write: if false;
+      match /entries/{uid} {
+        allow get, list: if signedIn();
+        allow write: if false;
+      }
+    }
+    match /userSetResults/{resultId} {
+      allow get, list: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+    match /triviaAttempts/{attemptId} {
+      allow get, list: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    // CMS-managed content. Written only by the CMS server via the Admin SDK (which bypasses rules).
+    // Signed-in app members may read published docs; all client writes are denied.
+    match /updates/{docId} {
+      allow get, list: if signedIn() && resource.data.published == true;
+      allow write: if false;
+    }
+    match /devotionals/{docId} {
+      allow get, list: if signedIn() && resource.data.published == true;
+      allow write: if false;
+    }
+    match /sermons/{docId} {
+      allow get, list: if signedIn() && resource.data.published == true;
+      allow write: if false;
+    }
+    match /verses/{docId} {
+      allow get, list: if signedIn() && resource.data.published == true;
+      allow write: if false;
     }
   }
 }

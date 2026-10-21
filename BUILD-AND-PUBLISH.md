@@ -1,6 +1,6 @@
 # Building real apps for the App Store & Google Play
 
-Zion uses React Native Firebase, so test it with a native development build. To put **Zion TCOG** on the App Store and Play Store as a downloadable app, use **EAS Build** (Expo's cloud build service).
+Zion uses React Native Firebase, so test it with a native development build (`npm run mobile:android` / `npm run mobile:ios` once, then `npm run mobile`); Expo Go does not support SDK 58 or React Native Firebase. Put `google-services.json` and `GoogleService-Info.plist` in `apps/mobile/` before building (`app.config.js` picks them up). To put **Zion TCOG** on the App Store and Play Store as a downloadable app, use **EAS Build** (Expo's cloud build service).
 
 ## What you'll need (one-time)
 - A free **Expo account** → https://expo.dev (sign up).
@@ -20,7 +20,7 @@ eas login
 cd zion-app/apps/mobile
 eas init          # creates your project ID
 ```
-This fills in the `projectId` in `app.json` automatically.
+The `projectId` lives in `extra.eas.projectId` in `apps/mobile/app.config.js`; EAS can't edit a JS config, so if `eas init` prints a new ID, paste it there.
 
 ## Step 3 — Build
 ```bash
@@ -52,6 +52,6 @@ Swap them for higher-res brand art any time — keep the same filenames.
 
 ### Suggested order for launch
 1. Test with an Expo development build until you're happy.
-2. Connect the Google Sheet (CONTENT-GUIDE.md) and leaderboard (LEADERBOARD.md).
+2. Connect the Google Sheet (CONTENT-GUIDE.md) and the trivia leaderboard (set `API.baseUrl` in `src/config.ts`; see the leaderboard section of CMS.md).
 3. Build the **Android** app first (cheaper, faster review) and share it with the church.
 4. Add **iOS** once the Apple account is ready.

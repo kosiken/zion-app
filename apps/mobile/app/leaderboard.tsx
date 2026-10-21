@@ -1,23 +1,41 @@
-import { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, Image } from "react-native";
+import { useCallback, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, Pressable, Image, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors, radius } from "../src/theme";
-import { Card } from "../src/components/ui";
-import { getLeaderboard } from "../src/lib/leaderboard";
-import type { Leaderboard as LeaderboardData, LeaderboardRow } from "../src/types";
+import { Button, Card } from "../src/components/ui";
+import { LEADERBOARD } from "../src/config";
+import { loadLeaderboard } from "../src/lib/leaderboard";
+import type { LeaderboardResult, LeaderboardRow } from "../src/types";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function shortDate(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
 
 export default function Leaderboard() {
   const router = useRouter();
-  const [data, setData] = useState<LeaderboardData | null>(null);
+  const [data, setData] = useState<LeaderboardResult | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => { (async () => setData(await getLeaderboard()))(); }, []);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      setData(null);
+      loadLeaderboard().then((result) => { if (active) setData(result); });
+      return () => { active = false; };
+    }, [attempt]),
+  );
 
-  const rows = data?.rows || [];
+  const board = data?.kind === "board" ? data.board : null;
+  const rows = board?.rows || [];
   const top3 = rows.slice(0, 3);
   const rest = rows.slice(3);
+  const me = board?.me ?? null;
+  const meOutside = me && !rows.some((r) => r.isMe) ? me : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.pine }}>
@@ -27,67 +45,113 @@ export default function Leaderboard() {
             <Pressable onPress={() => router.back()} style={styles.back}>
               <MaterialCommunityIcons name="chevron-left" size={26} color={colors.cream} />
             </Pressable>
-            <Text className="text-eyebrow font-body-medium uppercase text-accent">Consistency Leaderboard</Text>
-            <Text className="mt-md text-title font-display text-primary">Who's running{"\n"}hardest with God?</Text>
+            <Text className="text-eyebrow font-body-medium uppercase text-accent">
+              {board ? (board.final ? "Final results" : "Trivia Leaderboard") : "Trivia Leaderboard"}
+            </Text>
+            <Text className="mt-md text-title font-display text-primary">{board ? board.cycle.title : "Who knows the Word?"}</Text>
+            {board ? (
+              <Text className="mt-xs text-body-sm font-body text-secondary">
+                {board.final ? `Ended ${shortDate(board.cycle.endAt)}` : `Ends ${shortDate(board.cycle.endAt)}`}
+              </Text>
+            ) : null}
             <View style={styles.prizeBox}>
               <MaterialCommunityIcons name="trophy" size={18} color={colors.sand} />
-              <Text className="flex-1 text-body-sm font-body-medium text-primary">{data?.prizeNote}</Text>
+              <Text className="flex-1 text-body-sm font-body-medium text-primary">{LEADERBOARD.prizeNote}</Text>
             </View>
           </SafeAreaView>
         </LinearGradient>
 
         <View style={{ padding: 20 }}>
-          {/* Podium */}
-          {top3.length >= 2 ? (
-            <View style={styles.podium}>
-              {top3[1] && <Podium rank={2} row={top3[1]} />}
-              {top3[0] && <Podium rank={1} row={top3[0]} />}
-              {top3[2] && <Podium rank={3} row={top3[2]} />}
+          {data === null ? (
+            <View style={styles.center}>
+              <ActivityIndicator color={colors.sand} />
+              <Text className="mt-md font-body text-[13px] text-secondary">Loading leaderboard…</Text>
             </View>
-          ) : null}
+          ) : data.kind === "unsupported" ? (
+            <Message icon="cellphone" text="The leaderboard is available in the Zion app. Trivia on the web is practice only." />
+          ) : data.kind === "none" ? (
+            <Message icon="trophy-outline" text="No leaderboard running right now. Check back soon!" />
+          ) : data.kind === "error" ? (
+            <>
+              <Message icon="wifi-off" text={data.message} />
+              <Button title="Try again" onPress={() => setAttempt((a) => a + 1)} />
+            </>
+          ) : (
+            <>
+              {data.stale ? (
+                <Card style={styles.noteCard}>
+                  <MaterialCommunityIcons name="wifi-off" size={18} color={colors.sand} />
+                  <Text className="flex-1 text-caption font-body text-secondary">
+                    You're offline — showing the board from {shortDate(data.board.fetchedAt)}.
+                  </Text>
+                  <Pressable onPress={() => setAttempt((a) => a + 1)}>
+                    <Text className="text-caption font-body-bold text-accent">Retry</Text>
+                  </Pressable>
+                </Card>
+              ) : null}
 
-          {!data?.shared ? (
-            <Card style={styles.noteCard}>
-              <MaterialCommunityIcons name="information" size={18} color={colors.sand} />
-              <Text className="flex-1 text-caption font-body text-secondary">
-                You're seeing sample names until the shared leaderboard is switched on. Your real
-                points and streak are live. See LEADERBOARD.md to connect everyone.
+              {rows.length === 0 ? (
+                <Message icon="trophy-outline" text={data.board.final ? "Nobody scored in this cycle." : "No scores yet — play a trivia set to be first!"} />
+              ) : null}
+
+              {top3.length >= 2 ? (
+                <View style={styles.podium}>
+                  {top3[1] && <Podium rank={2} row={top3[1]} />}
+                  {top3[0] && <Podium rank={1} row={top3[0]} />}
+                  {top3[2] && <Podium rank={3} row={top3[2]} />}
+                </View>
+              ) : null}
+
+              {rows.length > 0 ? (
+                <View style={styles.listHead}>
+                  <Text className="text-eyebrow font-body-medium uppercase text-accent">Top {rows.length}</Text>
+                </View>
+              ) : null}
+
+              {(top3.length >= 2 ? rest : rows).map((r) => <Row key={r.uid} row={r} />)}
+
+              {meOutside ? (
+                <>
+                  <Text className="mb-md mt-xl text-center text-caption font-body text-muted">· · ·</Text>
+                  <Row row={meOutside} />
+                </>
+              ) : null}
+
+              <Text className="mt-3xl text-center text-body-sm font-body text-secondary">
+                {me ? `Your position: #${me.rank} · ${me.points} pts` : data.board.final ? "You didn't play in this cycle." : "Play a trivia set to join this cycle."}
               </Text>
-            </Card>
-          ) : null}
-
-          <View style={styles.listHead}>
-            <Text className="text-eyebrow font-body-medium uppercase text-accent">Everyone on the app</Text>
-            <Text className="text-caption font-body text-muted">{rows.length} believers</Text>
-          </View>
-
-          {rest.map((r) => (
-            <View key={r.rank} style={[styles.row, r.isMe && styles.rowMe]}>
-              <Text className="w-[24px] text-center font-body-bold text-[15px] text-muted">{r.rank}</Text>
-              <View style={styles.rowAvatar}>
-                {r.photo ? (
-                  <Image source={{ uri: r.photo }} style={styles.rowAvatarImg} />
-                ) : (
-                  <Text className="font-display text-[16px] text-primary">{(r.name || "?")[0].toUpperCase()}</Text>
-                )}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text className={`text-label font-body-medium ${r.isMe ? "text-accent" : "text-primary"}`}>
-                  {r.name}{r.isMe ? " (You)" : ""}
-                </Text>
-                <Text className="mt-[1px] text-micro font-body text-secondary">🔥 {r.streak}-day streak</Text>
-              </View>
-              <Text className="text-title-sm font-display text-accent">{r.points}</Text>
-            </View>
-          ))}
-
-          {data && (
-            <Text className="mt-3xl text-center text-body-sm font-body text-secondary">
-              Your position: #{data.myRank} · keep your streak alive to climb!
-            </Text>
+            </>
           )}
         </View>
       </ScrollView>
+    </View>
+  );
+}
+
+function Message({ icon, text }: { icon: "cellphone" | "trophy-outline" | "wifi-off"; text: string }) {
+  return (
+    <View style={styles.center}>
+      <MaterialCommunityIcons name={icon} size={40} color={colors.sand} />
+      <Text className="mt-xl text-center font-body text-[15px] leading-[22px] text-secondary">{text}</Text>
+    </View>
+  );
+}
+
+function Row({ row: r }: { row: LeaderboardRow }) {
+  return (
+    <View style={[styles.row, r.isMe && styles.rowMe]}>
+      <Text className="min-w-[24px] text-center font-body-bold text-[15px] text-muted">{r.rank}</Text>
+      <View style={styles.rowAvatar}>
+        {r.photo ? (
+          <Image source={{ uri: r.photo }} style={styles.rowAvatarImg} />
+        ) : (
+          <Text className="font-display text-[16px] text-primary">{(r.name || "?")[0].toUpperCase()}</Text>
+        )}
+      </View>
+      <Text className={`flex-1 text-label font-body-medium ${r.isMe ? "text-accent" : "text-primary"}`} numberOfLines={1}>
+        {r.name}{r.isMe ? " (You)" : ""}
+      </Text>
+      <Text className="text-title-sm font-display text-accent">{r.points}</Text>
     </View>
   );
 }
@@ -126,6 +190,7 @@ function Podium({ rank, row }: PodiumProps) {
 }
 
 const styles = StyleSheet.create({
+  center: { alignItems: "center", paddingVertical: 32, paddingHorizontal: 12 },
   header: { paddingHorizontal: 20, paddingBottom: 24 },
   back: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.06)", alignItems: "center", justifyContent: "center", marginTop: 6, marginBottom: 12 },
   prizeBox: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 16, backgroundColor: "rgba(233,206,159,0.1)", padding: 12, borderRadius: radius.md, borderWidth: 1, borderColor: "rgba(233,206,159,0.2)" },

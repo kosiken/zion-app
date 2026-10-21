@@ -9,7 +9,6 @@ import { colors, fonts, radius } from "../src/theme";
 import { Card, Button } from "../src/components/ui";
 import { getJSON, setJSON, KEYS } from "../src/lib/storage";
 import { summary } from "../src/lib/streaks";
-import { syncMyScore } from "../src/lib/leaderboard";
 import { logOut, setDisplayName } from "../src/lib/auth";
 import { useSession } from "../src/lib/session";
 import type { StreakSummary } from "../src/types";
@@ -61,7 +60,6 @@ export default function Profile() {
       p.id = user.uid;
       await setJSON(KEYS.profile, p);
       setSaved(true);
-      syncMyScore();
       setTimeout(() => setSaved(false), 1600);
     } catch {
       setAccountError("Could not save your name. Please try again.");
@@ -132,8 +130,8 @@ export default function Profile() {
           </Card>
 
           <Text className="mt-[18px] text-caption font-body text-muted">
-            Your streaks and points are stored on your phone. When the shared leaderboard is
-            switched on, your name and score sync so the whole church can cheer each other on.
+            Your streaks and habit points are stored on your phone. Trivia scores go to the church
+            leaderboard with your name and photo each time you finish a set.
           </Text>
         </View>
       </ScrollView>

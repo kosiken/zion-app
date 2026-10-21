@@ -1,0 +1,68 @@
+/* Zion brand tokens shared by apps/mobile and apps/cms. Fonts are set per app. */
+@theme {
+  --color-pine: #0e1a14;
+  --color-pine-2: #16241c;
+  --color-card: #1b2c22;
+  --color-card-raised: #223429;
+  --color-forest: #3c4d45;
+  --color-forest-soft: #566b60;
+  --color-sand: #e9ce9f;
+  --color-sand-deep: #d8b87f;
+  --color-cream: #f5efe2;
+  --color-sage: #a9b8ae;
+  --color-sage-dim: #6e8076;
+  --color-danger: #e08a7a;
+  --color-success: #8fc9a0;
+
+  --color-background: #0e1a14;
+  --color-surface: #1b2c22;
+  --color-surface-raised: #223429;
+  --color-primary: #f5efe2;
+  --color-secondary: #a9b8ae;
+  --color-muted: #6e8076;
+  --color-accent: #e9ce9f;
+  --color-border: #344239;
+  --color-border-accent: #665f46;
+
+
+  /* Text scale. Pair with a font-* class, e.g. "text-eyebrow font-body-medium uppercase". */
+  --text-micro: 11px;
+  --text-eyebrow: 11px;
+  --text-eyebrow--letter-spacing: 2px;
+  --text-caption: 12px;
+  --text-caption--line-height: 18px;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 20px;
+  --text-label: 15px;
+  --text-reading: 16px;
+  --text-reading--line-height: 26px;
+  --text-verse: 16px;
+  --text-verse--line-height: 24px;
+  --text-title-sm: 18px;
+  --text-title: 26px;
+  --text-title--line-height: 30px;
+  --text-title-lg: 28px;
+  --text-title-lg--line-height: 32px;
+
+  --spacing-xxs: 2px;
+  --spacing-xs: 4px;
+  --spacing-sm: 6px;
+  --spacing-md: 8px;
+  --spacing-lg: 10px;
+  --spacing-xl: 12px;
+  --spacing-2xl: 14px;
+  --spacing-3xl: 16px;
+  --spacing-4xl: 20px;
+  --spacing-5xl: 24px;
+  --spacing-6xl: 32px;
+  --spacing-7xl: 36px;
+  --spacing-8xl: 40px;
+  --spacing-9xl: 48px;
+  --spacing-10xl: 64px;
+  --spacing-11xl: 72px;
+  --spacing-12xl: 80px;
+
+  --radius-card: 20px;
+  --radius-control: 16px;
+  --radius-pill: 100px;
+}

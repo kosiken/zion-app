@@ -1,17 +1,50 @@
 @import "tailwindcss";
+@import "@zion/theme/theme.css";
+
+/* The shared spacing scale is named xs…12xl, which Tailwind resolves before container
+   sizes: max-w-sm is 6px, not 24rem. Use max-w-(--container-sm) for widths. */
+
+/* Web fonts (loaded via next/font in the root layout). Class names mirror mobile. */
+@theme inline {
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-display-italic: var(--font-fraunces), Georgia, serif;
+  --font-body: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-body-medium: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-body-bold: var(--font-space-grotesk), system-ui, sans-serif;
+}
+
+/* Single-family vars: pin weight/style so font-body-medium etc. match mobile. */
+@utility font-body-medium {
+  font-family: var(--font-body-medium);
+  font-weight: 500;
+}
+@utility font-body-bold {
+  font-family: var(--font-body-bold);
+  font-weight: 700;
+}
+@utility font-display-italic {
+  font-family: var(--font-display-italic);
+  font-style: italic;
+}
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 body {
-  @apply bg-stone-50 text-stone-900 antialiased;
+  @apply bg-background font-body text-primary antialiased;
+}
+::selection {
+  @apply bg-accent text-pine;
+}
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-accent;
 }
 .input {
-  @apply w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm focus:border-stone-500 focus:outline-none;
+  @apply w-full rounded-control border border-border bg-pine-2 px-3 py-2 text-sm text-primary placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/30 focus:outline-none;
 }
 .btn {
-  @apply rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white hover:bg-stone-700 disabled:opacity-50;
+  @apply rounded-control bg-accent px-4 py-2 text-sm font-body-medium text-pine hover:bg-sand-deep focus-visible:outline-accent disabled:opacity-50;
 }
 .btn-secondary {
-  @apply rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium hover:bg-stone-100 disabled:opacity-50;
+  @apply rounded-control border border-border bg-surface-raised px-4 py-2 text-sm font-body-medium text-primary hover:border-border-accent hover:bg-forest disabled:opacity-50;
 }

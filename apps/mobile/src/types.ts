@@ -5,7 +5,7 @@ import type { User } from "@react-native-firebase/auth";
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
-// ── Content (seed data + Google Sheet CSV rows) ────────────────────────────
+// ── Content (bundled seed + published Firestore docs from the CMS) ────────────────────────────
 export interface Devotional {
   date: string; // "" = evergreen; else "YYYY-MM-DD"
   title: string;
@@ -22,14 +22,17 @@ export interface Verse {
 }
 
 export interface Update {
+  id?: string; // Firestore doc id; seed items have none
   date: string;
   title: string;
   category: string;
   body: string;
   image: string;
+  link?: string; // optional Instagram/YouTube/web link
 }
 
 export interface Sermon {
+  id?: string; // Firestore doc id; seed items have none
   title: string;
   series: string;
   speaker: string;
@@ -49,11 +52,54 @@ export interface Content {
 }
 
 export interface TriviaQuestion {
+  id?: string; // Firestore doc id; bundled "Quick play" questions have none (practice only)
   q: string;
   options: string[];
   answer: number; // index into options
   ref: string;
 }
+
+// A published group of trivia questions (Firestore `triviaSets/{id}`).
+export interface TriviaSet {
+  id: string;
+  title: string;
+  order: number;
+  retryable: boolean; // missing in Firestore = true
+}
+
+// Own `userSetResults/{uid}_{setId}` doc.
+export interface SetResult {
+  setId: string;
+  attempts: number;
+  bestScore: number;
+  lastScore: number;
+  bestTotal: number; // questions in the best attempt (10 if missing)
+  lastTotal: number;
+}
+
+export interface TriviaAnswer {
+  questionId: string;
+  choice: number; // -1 = timed out
+}
+
+export interface CycleRef {
+  id: string;
+  title: string;
+}
+
+export interface AttemptResult {
+  score: number;
+  total: number;
+  pointsAdded: number;
+  cycle: CycleRef | null;
+  correct: Record<string, number>;
+}
+
+export type SubmitOutcome =
+  | { kind: "ok"; result: AttemptResult }
+  | { kind: "already_played"; bestScore: number }
+  | { kind: "skipped" } // API not configured / not signed in
+  | { kind: "error"; message: string; retryable: boolean };
 
 // ── Habits & streaks ──────────────────────────────────────────────────────
 export type HabitId = "devotional" | "bible" | "prayer";
@@ -101,22 +147,36 @@ export interface HistoryDay {
   label: string;
 }
 
-// ── Leaderboard ───────────────────────────────────────────────────────────
+// ── Leaderboard (Firestore `leaderboardCycles/{id}/entries/{uid}`) ─────────
 export interface LeaderboardRow {
+  uid: string;
   name: string;
+  photo: string | null;
   points: number;
-  streak: number;
-  rank?: number;
-  isMe?: boolean;
-  photo?: string | null;
+  rank: number;
+  isMe: boolean;
+}
+
+export interface LeaderboardCycle {
+  id: string;
+  title: string;
+  startAt: number; // epoch ms
+  endAt: number; // epoch ms
 }
 
 export interface Leaderboard {
-  rows: LeaderboardRow[];
-  myRank: number;
-  prizeNote: string;
-  shared: boolean;
+  cycle: LeaderboardCycle;
+  final: boolean; // true = most recently ended cycle (no active one)
+  rows: LeaderboardRow[]; // top 50
+  me: LeaderboardRow | null; // my entry (with rank) even if outside top 50
+  fetchedAt: number;
 }
+
+export type LeaderboardResult =
+  | { kind: "board"; board: Leaderboard; stale: boolean }
+  | { kind: "none" } // no cycle has ever run
+  | { kind: "error"; message: string }
+  | { kind: "unsupported" }; // web
 
 // ── Profile, settings & session ───────────────────────────────────────────
 export interface Profile {

@@ -8,7 +8,6 @@ import * as Haptics from "expo-haptics";
 import { colors, radius } from "../../src/theme";
 import { Card, Eyebrow, Button } from "../../src/components/ui";
 import { HABITS, markHabit, summary } from "../../src/lib/streaks";
-import { syncMyScore } from "../../src/lib/leaderboard";
 import type { Habit, IconName, StreakSummary } from "../../src/types";
 
 export default function Grow() {
@@ -27,7 +26,6 @@ export default function Grow() {
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    syncMyScore();
     setToast(`+${res.pointsEarned} pts${res.didAll ? " · all 3 today! 🏆" : ""}`);
     setTimeout(() => setToast(null), 2200);
   };

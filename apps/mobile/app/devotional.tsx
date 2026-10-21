@@ -9,7 +9,6 @@ import { colors, fonts, radius } from "../src/theme";
 import { Button } from "../src/components/ui";
 import { loadContent, todaysDevotional } from "../src/lib/content";
 import { markHabit } from "../src/lib/streaks";
-import { syncMyScore } from "../src/lib/leaderboard";
 import { prettyDate, todayKey } from "../src/lib/dates";
 import { getJSON, setJSON, KEYS } from "../src/lib/storage";
 import pastorAyo from "../src/assets/pastor-ayo.jpg";
@@ -40,7 +39,6 @@ export default function Devotional() {
     const result = await markHabit("devotional");
     setDone(true);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    syncMyScore();
     if (!result.alreadyDone) {
       setCelebrate(result);
       setTimeout(() => setCelebrate(null), 2600);

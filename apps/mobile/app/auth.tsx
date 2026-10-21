@@ -99,7 +99,7 @@ export default function AuthScreen() {
 
             {!authSupported ? (
               <View className="mt-5xl rounded-card border border-sage/15 bg-surface p-4xl">
-                <Text className="font-body text-[14px] leading-[22px] text-primary">Firebase sign-in is available in the iOS and Android development builds.</Text>
+                <Text className="font-body text-[14px] leading-[22px] text-primary">Firebase web config missing — set EXPO_PUBLIC_FIREBASE_* in apps/mobile/.env.local.</Text>
               </View>
             ) : (
               <View className="mt-7xl">

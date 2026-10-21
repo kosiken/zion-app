@@ -1,28 +1,70 @@
 import { collection, getDocs, getFirestore, query, where } from "@react-native-firebase/firestore";
-import { trivia as bundledTrivia } from "../data/trivia";
-import type { TriviaQuestion } from "../types";
+import { BUNDLED_SET_ID, trivia as bundledTrivia } from "../data/trivia";
+import type { SetResult, SubmitOutcome, TriviaAnswer, TriviaQuestion, TriviaSet } from "../types";
+import { getJSON, setJSON, KEYS } from "./storage";
+import { currentUser } from "./current-user";
+import { withTimeout } from "./firebase-shared";
+import {
+  addSetResult,
+  cachedSets,
+  finishSets,
+  postAttempt,
+  toQuestion,
+  toSet,
+  TRIVIA_TIMEOUT_MESSAGE,
+  TRIVIA_TIMEOUT_MS,
+  validQuestion,
+} from "./trivia.shared";
 
-function validQuestion(value: Record<string, unknown>): value is Record<string, unknown> & TriviaQuestion {
-  return typeof value.q === "string"
-    && typeof value.ref === "string"
-    && Array.isArray(value.options)
-    && value.options.length === 4
-    && value.options.every((option: unknown) => typeof option === "string")
-    && Number.isInteger(value.answer)
-    && (value.answer as number) >= 0
-    && (value.answer as number) < 4;
+export async function loadTriviaSets(): Promise<TriviaSet[]> {
+  try {
+    const published = query(collection(getFirestore(), "triviaSets"), where("published", "==", true));
+    const snapshot = await withTimeout(getDocs(published), TRIVIA_TIMEOUT_MS, TRIVIA_TIMEOUT_MESSAGE);
+    return await finishSets(snapshot.docs.map((item) => toSet(item.id, item.data())));
+  } catch {
+    return cachedSets();
+  }
 }
 
-export async function loadTriviaQuestions(): Promise<TriviaQuestion[]> {
+export async function loadSetQuestions(setId: string): Promise<TriviaQuestion[]> {
+  if (setId === BUNDLED_SET_ID) return bundledTrivia;
+  const cache = await getJSON(KEYS.triviaQuestions, {});
   try {
-    const published = query(collection(getFirestore(), "triviaQuestions"), where("published", "==", true));
-    const snapshot = await Promise.race([
-      getDocs(published),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Trivia request timed out")), 8000)),
-    ]);
-    const questions = snapshot.docs.map((item) => item.data()).filter(validQuestion);
-    return questions.length >= 10 ? questions : bundledTrivia;
-  } catch {
-    return bundledTrivia;
+    const published = query(
+      collection(getFirestore(), "triviaQuestions"),
+      where("setId", "==", setId),
+      where("published", "==", true),
+    );
+    const snapshot = await withTimeout(getDocs(published), TRIVIA_TIMEOUT_MS, TRIVIA_TIMEOUT_MESSAGE);
+    const questions = snapshot.docs.flatMap((item) => {
+      const data = item.data();
+      return validQuestion(data) ? [toQuestion(item.id, data)] : [];
+    });
+    await setJSON(KEYS.triviaQuestions, { ...cache, [setId]: questions });
+    return questions;
+  } catch (error) {
+    const cached = cache[setId];
+    // Cached questions without ids (older app versions) can't be scored; refetch instead.
+    if (cached && cached.every((question) => question.id)) return cached;
+    throw error;
   }
+}
+
+export async function loadMyResults(): Promise<Record<string, SetResult>> {
+  const uid = (await currentUser())?.uid;
+  if (!uid) return {};
+  const mine = query(collection(getFirestore(), "userSetResults"), where("uid", "==", uid));
+  const snapshot = await withTimeout(getDocs(mine), TRIVIA_TIMEOUT_MS, TRIVIA_TIMEOUT_MESSAGE);
+  const results: Record<string, SetResult> = {};
+  for (const item of snapshot.docs) addSetResult(results, item.data());
+  return results;
+}
+
+export async function submitAttempt(
+  setId: string,
+  answers: TriviaAnswer[],
+  name: string,
+  photo: string | null,
+): Promise<SubmitOutcome> {
+  return postAttempt(await currentUser(), setId, answers, name, photo);
 }

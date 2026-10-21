@@ -1,5 +1,4 @@
-// Bundled starter content — used until the Google Sheet is connected (config.js).
-// Pastor Ayo can replace/extend any of this. The app merges Sheet data on top.
+// Bundled starter content — shown offline/signed out until Firestore content (from the CMS) is cached.
 
 import type { Devotional, Sermon, Update, Verse } from "../types";
 

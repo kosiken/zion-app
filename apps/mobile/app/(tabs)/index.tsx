@@ -163,7 +163,7 @@ export default function Home() {
             </Pressable>
           </View>
           {updates.map((u, i) => (
-            <Card key={i} onPress={() => router.push({ pathname: "/update", params: { i: String(i) } })} style={{ marginBottom: 12 }}>
+            <Card key={u.id ?? i} onPress={() => router.push({ pathname: "/update", params: u.id ? { id: u.id } : { i: String(i) } })} style={{ marginBottom: 12 }}>
               <View style={styles.updateRow}>
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: "row", gap: 8, marginBottom: 6 }}>

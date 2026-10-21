@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { adminAuth } from "@/lib/firebase-admin";
-import { isEditor, SESSION_COOKIE, SESSION_MAX_AGE_MS } from "@/lib/session";
+import { claimInvite } from "@/lib/editors";
+import { roleFromClaims } from "@/lib/roles";
+import { SESSION_COOKIE, SESSION_MAX_AGE_MS } from "@/lib/session";
 
 const RECENT_SIGN_IN_SECONDS = 5 * 60;
 
@@ -31,9 +33,15 @@ export async function POST(request: NextRequest) {
     if (Date.now() / 1000 - decoded.auth_time > RECENT_SIGN_IN_SECONDS) {
       return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
     }
-    if (!(await isEditor(decoded.uid))) {
+    if (decoded.firebase.sign_in_provider !== "google.com" || decoded.email_verified !== true || !decoded.email) {
+      return NextResponse.json({ error: "Sign in with a verified Google account." }, { status: 403 });
+    }
+    if (!roleFromClaims(decoded)) {
+      // First sign-in of an invited user: grant the role, then the client refreshes its token and posts again.
+      const granted = await claimInvite(decoded.uid, decoded.email);
+      if (granted) return NextResponse.json({ error: "refresh_token" }, { status: 409 });
       return NextResponse.json(
-        { error: `This account does not have editor access. Ask a Firebase admin to create triviaEditors/${decoded.uid} with enabled: true.` },
+        { error: "not_invited", message: `This account does not have CMS access. Ask an owner to invite ${decoded.email}.` },
         { status: 403 },
       );
     }
@@ -41,7 +49,8 @@ export async function POST(request: NextRequest) {
     const response = NextResponse.json({ ok: true });
     response.cookies.set(SESSION_COOKIE, session, { ...cookieOptions, maxAge: SESSION_MAX_AGE_MS / 1000 });
     return response;
-  } catch {
+  } catch (error) {
+    console.error("[session] sign-in failed", error);
     return NextResponse.json({ error: "Sign-in could not be verified." }, { status: 401 });
   }
 }

@@ -31,18 +31,6 @@ export const GIVING = {
   note: "Thank you for sowing into the move of God at Zion.",
 };
 
-// ── CONTENT SOURCE (Google Sheet) ──────────────────────────────────────────
-// Publish a Google Sheet to the web as CSV and paste the links here.
-// Full steps in CONTENT-GUIDE.md. Until set, the app uses the bundled
-// starter content in src/data/seed.js so everything still works.
-export const CONTENT = {
-  // Each should be a "Publish to web → CSV" link for that tab.
-  devotionalsCsv: "",   // tab: Devotionals  (date,title,verse,reference,body,confession,prayer)
-  updatesCsv: "",       // tab: Updates      (date,title,category,body,image)
-  sermonsCsv: "",       // tab: Sermons      (title,series,speaker,date,youtube,spotify,apple,thumb)
-  versesCsv: "",        // tab: Verses       (text,reference)  (for popups)
-};
-
 // ── NOTIFICATIONS ──────────────────────────────────────────────────────────
 export const NOTIFY = {
   devotionalHour: 6,     // 6am "Dear Christlike" prompt
@@ -54,9 +42,15 @@ export const NOTIFY = {
 };
 
 // ── LEADERBOARD ────────────────────────────────────────────────────────────
-// Local by default. To make it shared across everyone, follow LEADERBOARD.md
-// (a tiny free Google Apps Script) and paste its URL here.
+// Trivia points per cycle live in Firestore; scores are checked by the CMS API.
 export const LEADERBOARD = {
-  endpoint: "",          // Apps Script web-app URL; empty = on-device only
   prizeNote: "Top 2 each month receive a prize from Zion 🏆",
+};
+
+// ── API (Zion CMS) ─────────────────────────────────────────────────────────
+// The deployed CMS URL, e.g. https://zion-cms.vercel.app (no trailing slash).
+// For local dev set EXPO_PUBLIC_API_URL in apps/mobile/.env.local to your computer's
+// LAN IP, e.g. http://192.168.1.20:3000. Empty = scores aren't submitted (practice only).
+export const API = {
+  baseUrl: process.env.EXPO_PUBLIC_API_URL ?? "",
 };

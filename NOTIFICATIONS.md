@@ -26,7 +26,7 @@ export const NOTIFY = {
 Local notifications can't be triggered by you remotely. If you later want to broadcast an
 announcement ("Service starts in 1 hour!") to every installed phone, you'll add **Expo Push
 Notifications** (free):
-1. In `app.json`, Expo already includes the notifications plugin.
+1. In `apps/mobile/app.config.js`, Expo already includes the notifications plugin.
 2. Collect each device's Expo push token (a few lines of code — ask your developer to enable the
    `registerForPushNotificationsAsync` token step, which is stubbed in `src/lib/notify.js`).
 3. Send from Expo's free push tool or a tiny script.

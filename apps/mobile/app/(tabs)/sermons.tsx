@@ -54,7 +54,7 @@ export default function Sermons() {
           <View style={{ height: 12 }} />
 
           {sermons.map((s, i) => (
-            <Card key={i} style={{ marginBottom: 14 }}>
+            <Card key={s.id ?? i} style={{ marginBottom: 14 }}>
               <View style={styles.thumb}>
                 <MaterialCommunityIcons name="play-circle" size={44} color={colors.sand} />
                 <View style={styles.thumbSeries}>

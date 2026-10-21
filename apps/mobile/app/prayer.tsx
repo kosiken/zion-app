@@ -9,7 +9,6 @@ import { colors, radius } from "../src/theme";
 import { Card, Button } from "../src/components/ui";
 import { CHURCH } from "../src/config";
 import { markHabit } from "../src/lib/streaks";
-import { syncMyScore } from "../src/lib/leaderboard";
 
 async function openMeet() {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -25,7 +24,6 @@ export default function Prayer() {
     await openMeet();
     // Count joining morning prayer toward the prayer streak.
     await markHabit("prayer");
-    syncMyScore();
   };
 
   return (

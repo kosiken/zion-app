@@ -12,7 +12,7 @@ const config = {
 export const clientConfigured = Object.values(config).every(Boolean);
 
 let auth: Auth | null = null;
-/** Client SDK is used only to exchange email/password for an ID token; the session lives in an httpOnly cookie. */
+/** Client SDK is used only to exchange a Google sign-in for an ID token; the session lives in an httpOnly cookie. */
 export async function clientAuth(): Promise<Auth> {
   if (auth) return auth;
   const app = getApps()[0] ?? initializeApp(config);

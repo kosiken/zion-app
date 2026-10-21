@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { Completions, Content, Profile, Reminder, Settings, StreakState } from "../types";
+import type { Completions, Content, Leaderboard, Profile, Reminder, Settings, StreakState, TriviaQuestion, TriviaSet } from "../types";
 
 let activeUserId: string | null = null;
 const userKeys = new Set<string>([
@@ -9,6 +9,7 @@ const userKeys = new Set<string>([
   "zion.points",
   "zion.readDevotionals",
   "zion.gameHigh",
+  "zion.leaderboard",
   "zion.onboarded",
 ]);
 
@@ -71,6 +72,9 @@ export const KEYS = {
   reminders: "zion.reminders",
   onboarded: "zion.onboarded",
   contentCache: "zion.contentCache",
+  triviaSets: "zion.triviaSets",
+  triviaQuestions: "zion.triviaQuestions",
+  leaderboard: "zion.leaderboard",
 } as const;
 
 // What each JSON key holds on disk.
@@ -85,7 +89,9 @@ export interface StorageSchema {
   "zion.reminders": Reminder[];
   "zion.onboarded": boolean;
   "zion.contentCache": Content;
-  "zion.contentCache.lbRank": number;
+  "zion.leaderboard": Leaderboard; // last fetched board
+  "zion.triviaSets": TriviaSet[]; // last fetched published sets
+  "zion.triviaQuestions": Record<string, TriviaQuestion[]>; // setId -> published questions
 }
 
 export type StorageKey = keyof StorageSchema;

@@ -1,6 +1,10 @@
 // Bible trivia question bank. Each: { q, options[4], answer (index), ref }
 // Grouped loosely by difficulty; the game samples across them.
-import type { TriviaQuestion } from "../types";
+import type { TriviaQuestion, TriviaSet } from "../types";
+
+// Built-in set used when Firestore is unavailable or has no published sets.
+export const BUNDLED_SET_ID = "bundled";
+export const bundledSet: TriviaSet = { id: BUNDLED_SET_ID, title: "Quick play", order: 0, retryable: true };
 
 export const trivia: TriviaQuestion[] = [
   { q: "Who built the ark?", options: ["Moses", "Noah", "Abraham", "David"], answer: 1, ref: "Genesis 6" },

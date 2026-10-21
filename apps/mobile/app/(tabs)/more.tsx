@@ -36,7 +36,7 @@ const LINKS: QuickLink[] = [
   { icon: "account-plus", label: "Find a church home", sub: "Plan your first visit", action: (r) => open(CHURCH.genzealRegister) },
   { icon: "calendar-star", label: "Register for GenZeal", sub: "The Outpouring 2026", action: (r) => open(CHURCH.genzealRegister) },
   { icon: "hand-heart", label: "Give / Partner", sub: "Sow into the move", action: (r) => r.push("/give") },
-  { icon: "trophy", label: "Leaderboard", sub: "See who's most consistent", action: (r) => r.push("/leaderboard") },
+  { icon: "trophy", label: "Leaderboard", sub: "This cycle's trivia standings", action: (r) => r.push("/leaderboard") },
   { icon: "bell-ring", label: "Reminders", sub: "Prayer, devotion & study", action: (r) => r.push("/reminders") },
   { icon: "account-circle", label: "My profile", sub: "Name & stats", action: (r) => r.push("/profile") },
 ];
@@ -69,7 +69,7 @@ export default function More() {
           <Eyebrow>Weekly updates</Eyebrow>
           <View style={{ height: 12 }} />
           {updates.map((u, i) => (
-            <Card key={i} onPress={() => router.push({ pathname: "/update", params: { i: String(i) } })} style={{ marginBottom: 12 }}>
+            <Card key={u.id ?? i} onPress={() => router.push({ pathname: "/update", params: u.id ? { id: u.id } : { i: String(i) } })} style={{ marginBottom: 12 }}>
               <View style={{ flexDirection: "row", gap: 8, marginBottom: 6 }}>
                 <Pill tone="sage">{u.category || "News"}</Pill>
                 <Text className="text-micro font-body text-muted self-center">{shortDate(u.date)}</Text>
