@@ -1,0 +1,509 @@
+[
+  {
+    "id": "starter-001",
+    "q": "Who built the ark?",
+    "options": [
+      "Moses",
+      "Noah",
+      "Abraham",
+      "David"
+    ],
+    "answer": 1,
+    "ref": "Genesis 6",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-002",
+    "q": "How many days and nights did it rain during the flood?",
+    "options": [
+      "7",
+      "12",
+      "40",
+      "100"
+    ],
+    "answer": 2,
+    "ref": "Genesis 7:12",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-003",
+    "q": "Who was thrown into the lions' den?",
+    "options": [
+      "Daniel",
+      "Elijah",
+      "Jonah",
+      "Paul"
+    ],
+    "answer": 0,
+    "ref": "Daniel 6",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-004",
+    "q": "What did God create on the first day?",
+    "options": [
+      "Animals",
+      "Light",
+      "Man",
+      "The sea"
+    ],
+    "answer": 1,
+    "ref": "Genesis 1:3",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-005",
+    "q": "Who led the Israelites out of Egypt?",
+    "options": [
+      "Joshua",
+      "Aaron",
+      "Moses",
+      "Caleb"
+    ],
+    "answer": 2,
+    "ref": "Exodus",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-006",
+    "q": "How many disciples did Jesus choose?",
+    "options": [
+      "7",
+      "10",
+      "12",
+      "14"
+    ],
+    "answer": 2,
+    "ref": "Matthew 10",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-007",
+    "q": "In which town was Jesus born?",
+    "options": [
+      "Nazareth",
+      "Jerusalem",
+      "Bethlehem",
+      "Capernaum"
+    ],
+    "answer": 2,
+    "ref": "Luke 2",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-008",
+    "q": "Who baptised Jesus?",
+    "options": [
+      "Peter",
+      "John the Baptist",
+      "James",
+      "Andrew"
+    ],
+    "answer": 1,
+    "ref": "Matthew 3",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-009",
+    "q": "What is the first book of the Bible?",
+    "options": [
+      "Exodus",
+      "Genesis",
+      "Psalms",
+      "John"
+    ],
+    "answer": 1,
+    "ref": "Genesis",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-010",
+    "q": "What is the last book of the Bible?",
+    "options": [
+      "Jude",
+      "Malachi",
+      "Revelation",
+      "Acts"
+    ],
+    "answer": 2,
+    "ref": "Revelation",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-011",
+    "q": "Who denied Jesus three times?",
+    "options": [
+      "Judas",
+      "Peter",
+      "Thomas",
+      "John"
+    ],
+    "answer": 1,
+    "ref": "Luke 22",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-012",
+    "q": "What did Jesus turn water into?",
+    "options": [
+      "Oil",
+      "Bread",
+      "Wine",
+      "Honey"
+    ],
+    "answer": 2,
+    "ref": "John 2",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-013",
+    "q": "Who was swallowed by a great fish?",
+    "options": [
+      "Jonah",
+      "Job",
+      "Joel",
+      "Joseph"
+    ],
+    "answer": 0,
+    "ref": "Jonah 1",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-014",
+    "q": "How many books are in the New Testament?",
+    "options": [
+      "27",
+      "39",
+      "66",
+      "12"
+    ],
+    "answer": 0,
+    "ref": "—",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-015",
+    "q": "Who was the strongest man in the Bible?",
+    "options": [
+      "Goliath",
+      "Samson",
+      "Saul",
+      "Gideon"
+    ],
+    "answer": 1,
+    "ref": "Judges 16",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-016",
+    "q": "Who wrote most of the Psalms?",
+    "options": [
+      "Solomon",
+      "Moses",
+      "David",
+      "Asaph"
+    ],
+    "answer": 2,
+    "ref": "Psalms",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-017",
+    "q": "What was the name of the garden where Adam and Eve lived?",
+    "options": [
+      "Gethsemane",
+      "Eden",
+      "Babylon",
+      "Zion"
+    ],
+    "answer": 1,
+    "ref": "Genesis 2",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-018",
+    "q": "Who killed Goliath?",
+    "options": [
+      "Saul",
+      "Jonathan",
+      "David",
+      "Samuel"
+    ],
+    "answer": 2,
+    "ref": "1 Samuel 17",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-019",
+    "q": "How many people were saved on the ark?",
+    "options": [
+      "4",
+      "8",
+      "12",
+      "2"
+    ],
+    "answer": 1,
+    "ref": "1 Peter 3:20",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-020",
+    "q": "What did God provide for food in the wilderness?",
+    "options": [
+      "Quail only",
+      "Manna",
+      "Fish",
+      "Fruit"
+    ],
+    "answer": 1,
+    "ref": "Exodus 16",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-021",
+    "q": "Who was the mother of Jesus?",
+    "options": [
+      "Martha",
+      "Mary",
+      "Elizabeth",
+      "Ruth"
+    ],
+    "answer": 1,
+    "ref": "Luke 1",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-022",
+    "q": "On which day did God rest?",
+    "options": [
+      "Sixth",
+      "Seventh",
+      "First",
+      "Third"
+    ],
+    "answer": 1,
+    "ref": "Genesis 2:2",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-023",
+    "q": "Who was sold into slavery by his brothers?",
+    "options": [
+      "Joseph",
+      "Benjamin",
+      "Judah",
+      "Reuben"
+    ],
+    "answer": 0,
+    "ref": "Genesis 37",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-024",
+    "q": "What is the greatest commandment?",
+    "options": [
+      "Do not steal",
+      "Love God",
+      "Honour parents",
+      "Keep Sabbath"
+    ],
+    "answer": 1,
+    "ref": "Matthew 22:37",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-025",
+    "q": "Who parted the Red Sea?",
+    "options": [
+      "Joshua",
+      "Aaron",
+      "Moses",
+      "Miriam"
+    ],
+    "answer": 2,
+    "ref": "Exodus 14",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-026",
+    "q": "How many times did Naaman dip in the Jordan?",
+    "options": [
+      "3",
+      "5",
+      "7",
+      "10"
+    ],
+    "answer": 2,
+    "ref": "2 Kings 5",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-027",
+    "q": "Who was the first king of Israel?",
+    "options": [
+      "David",
+      "Saul",
+      "Solomon",
+      "Samuel"
+    ],
+    "answer": 1,
+    "ref": "1 Samuel 10",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-028",
+    "q": "What fruit is associated with the fall of man?",
+    "options": [
+      "Fig",
+      "Grape",
+      "The Bible doesn't name it",
+      "Apple"
+    ],
+    "answer": 2,
+    "ref": "Genesis 3",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-029",
+    "q": "Who walked on water with Jesus (briefly)?",
+    "options": [
+      "John",
+      "Peter",
+      "James",
+      "Philip"
+    ],
+    "answer": 1,
+    "ref": "Matthew 14",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-030",
+    "q": "What did the Holy Spirit appear as at Pentecost?",
+    "options": [
+      "A dove",
+      "Tongues of fire",
+      "A cloud",
+      "Lightning"
+    ],
+    "answer": 1,
+    "ref": "Acts 2",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-031",
+    "q": "Who was blinded on the road to Damascus?",
+    "options": [
+      "Peter",
+      "Saul/Paul",
+      "Stephen",
+      "Barnabas"
+    ],
+    "answer": 1,
+    "ref": "Acts 9",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-032",
+    "q": "How many plagues struck Egypt?",
+    "options": [
+      "7",
+      "10",
+      "12",
+      "3"
+    ],
+    "answer": 1,
+    "ref": "Exodus 7-12",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-033",
+    "q": "What is the shortest verse in the Bible?",
+    "options": [
+      "\"Jesus wept.\"",
+      "\"Pray always.\"",
+      "\"God is love.\"",
+      "\"Rejoice!\""
+    ],
+    "answer": 0,
+    "ref": "John 11:35",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-034",
+    "q": "Who interpreted Pharaoh's dreams?",
+    "options": [
+      "Daniel",
+      "Joseph",
+      "Moses",
+      "Aaron"
+    ],
+    "answer": 1,
+    "ref": "Genesis 41",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-035",
+    "q": "Which disciple doubted Jesus' resurrection?",
+    "options": [
+      "Thomas",
+      "Philip",
+      "Andrew",
+      "Matthew"
+    ],
+    "answer": 0,
+    "ref": "John 20",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-036",
+    "q": "What did David use to defeat Goliath?",
+    "options": [
+      "A sword",
+      "A sling and stone",
+      "A spear",
+      "A bow"
+    ],
+    "answer": 1,
+    "ref": "1 Samuel 17",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-037",
+    "q": "Who was the wisest king?",
+    "options": [
+      "David",
+      "Solomon",
+      "Hezekiah",
+      "Josiah"
+    ],
+    "answer": 1,
+    "ref": "1 Kings 3",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-038",
+    "q": "How many loaves fed the 5,000?",
+    "options": [
+      "2",
+      "5",
+      "7",
+      "12"
+    ],
+    "answer": 1,
+    "ref": "Matthew 14",
+    "difficulty": "easy"
+  },
+  {
+    "id": "starter-039",
+    "q": "Who betrayed Jesus for silver?",
+    "options": [
+      "Peter",
+      "Judas Iscariot",
+      "Thomas",
+      "John"
+    ],
+    "answer": 1,
+    "ref": "Matthew 26",
+    "difficulty": "easy"
+  }
+]

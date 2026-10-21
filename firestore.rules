@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function editor() {
+      return signedIn() && get(/databases/$(database)/documents/triviaEditors/$(request.auth.uid)).data.enabled == true;
+    }
+    function validQuestion() {
+      return request.resource.data.keys().hasAll(['q', 'options', 'answer', 'ref', 'difficulty', 'published', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['q', 'options', 'answer', 'ref', 'difficulty', 'published', 'createdAt', 'updatedAt'])
+        && request.resource.data.q is string && request.resource.data.q.size() > 0
+        && request.resource.data.options is list && request.resource.data.options.size() == 4
+        && request.resource.data.options[0] is string && request.resource.data.options[1] is string
+        && request.resource.data.options[2] is string && request.resource.data.options[3] is string
+        && request.resource.data.answer is int && request.resource.data.answer >= 0 && request.resource.data.answer <= 3
+        && request.resource.data.ref is string && request.resource.data.ref.size() > 0
+        && request.resource.data.difficulty in ['easy', 'medium', 'hard']
+        && request.resource.data.published is bool
+        && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp;
+    }
+
+    match /triviaEditors/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    match /triviaQuestions/{questionId} {
+      allow get, list: if (signedIn() && resource.data.published == true) || editor();
+      allow create, update: if editor() && validQuestion();
+      allow delete: if false;
+    }
+  }
+}
