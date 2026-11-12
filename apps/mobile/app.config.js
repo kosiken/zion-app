@@ -5,7 +5,8 @@ const path = require("node:path");
 // .easignore. Fail loudly when one is missing instead of building without Firebase.
 const iosFile = "./GoogleService-Info.plist";
 const androidFile = "./google-services.json";
-for (const file of [iosFile, androidFile]) {
+// Web deployment does not need the git-ignored native Firebase service files.
+for (const file of process.env.ZION_WEB_BUILD === "1" ? [] : [iosFile, androidFile]) {
   if (!fs.existsSync(path.join(__dirname, file))) {
     throw new Error(`Missing apps/mobile/${file.slice(2)}: download it from the Firebase console (see FIREBASE-SETUP.md).`);
   }

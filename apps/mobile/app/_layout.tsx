@@ -4,7 +4,7 @@ import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import * as Notifications from "expo-notifications";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import {
   useFonts,
   Fraunces_600SemiBold,
@@ -37,7 +37,8 @@ function AppNavigator() {
     SpaceGrotesk_700Bold,
   });
   useEffect(() => {
-    rescheduleAll().catch(() => {});
+    // Local scheduled notifications are native-only; Safari also rejects prompts outside a tap.
+    if (Platform.OS !== "web") rescheduleAll().catch(() => {});
   }, []);
 
   // Tapping a notification can deep-link into a screen
@@ -52,10 +53,12 @@ function AppNavigator() {
   }, [router]);
 
   useEffect(() => {
-    if (fontsLoaded && !loading) SplashScreen.hideAsync().catch(() => {});
+    if ((fontsLoaded || Platform.OS === "web") && !loading) SplashScreen.hideAsync().catch(() => {});
   }, [fontsLoaded, loading]);
 
-  if (!fontsLoaded || loading) return null;
+  // WebKit can leave some document.fonts.load() promises pending forever, so on web
+  // render immediately and let the browser swap fonts in when they arrive.
+  if ((!fontsLoaded && Platform.OS !== "web") || loading) return null;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.pine }}>
