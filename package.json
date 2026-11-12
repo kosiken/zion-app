@@ -15,5 +15,8 @@
   },
   "devDependencies": {
     "firebase-tools": "^15.34.0"
+  },
+  "patchedDependencies": {
+    "jwks-rsa@4.1.0": "patches/jwks-rsa@4.1.0.patch"
   }
 }

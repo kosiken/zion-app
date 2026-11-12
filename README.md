@@ -11,10 +11,10 @@ Firebase Auth signs members and editors in. Firestore stores published trivia qu
 
 ## Local development
 
-Install dependencies once from the repository root:
+Install dependencies with Bun from the repository root so the committed dependency patches are applied:
 
 ```bash
-npm install
+bun install --frozen-lockfile
 ```
 
 For the mobile app, put `google-services.json` and (for iOS) `GoogleService-Info.plist` in `apps/mobile/`, set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local`, then run:

@@ -88,6 +88,9 @@
       "version": "1.0.0",
     },
   },
+  "patchedDependencies": {
+    "jwks-rsa@4.1.0": "patches/jwks-rsa@4.1.0.patch",
+  },
   "packages": {
     "2g": ["2g@1.0.1", "", { "peerDependencies": { "typescript": ">=5.8.0" }, "bin": "bin/cli.js" }, ""],
 

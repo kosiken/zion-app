@@ -92,12 +92,14 @@ Use **Import starter bank** on the Trivia (sets) page. It imports the 39 bundled
 ## Run and deploy
 
 ```bash
-npm install          # at the repo root
+bun install --frozen-lockfile # at the repo root; applies the Firebase JWKS compatibility patch
 npm run cms          # next dev
 npm run cms:build    # next build
 ```
 
 Vercel: import the repo, set **Root Directory** to `apps/cms` (framework: Next.js), add the env vars above, and deploy. Firebase Hosting is no longer used; `firebase.json` only references the Firestore rules.
+
+`apps/cms/vercel.json` uses Bun to apply the committed `jwks-rsa@4.1.0` patch and runs `test:firebase-runtime` before building. The patch loads ESM-only `jose` with dynamic import, so Firebase Admin works when the serverless runtime disables synchronous ESM loading. Keep the repository's `patches/` directory available to the build (enable source files outside the root directory). Revisit the patch when upgrading `jwks-rsa` to a version with an upstream fix.
 
 The mobile app reads published docs from these collections (signed-in, native), caching them and falling back to its bundled seed; see CONTENT-GUIDE.md.
 

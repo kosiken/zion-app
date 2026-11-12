@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test:firebase-runtime": "node --no-experimental-require-module --test scripts/firebase-runtime.test.cjs",
     "set-role": "node --experimental-strip-types scripts/set-role.mts",
     "seed": "node --experimental-strip-types scripts/seed-content.mts"
   },
