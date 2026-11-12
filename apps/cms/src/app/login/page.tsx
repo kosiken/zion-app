@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { getSessionUser } from "@/lib/session";
 import { LoginForm } from "@/components/LoginForm";
 
@@ -20,6 +21,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </p>
         )}
         <LoginForm />
+        <p className="mt-6 text-sm text-secondary">
+          <Link href="/privacy" className="text-accent underline">Zion TCOG privacy policy</Link>
+        </p>
       </div>
     </main>
   );

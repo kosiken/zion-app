@@ -13,7 +13,7 @@ for (const file of [iosFile, androidFile]) {
 
 module.exports = {
   name: "Zion TCOG",
-  slug: "ziontcog",
+  slug: "zion-tcog",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
@@ -77,5 +77,5 @@ module.exports = {
       },
     },
   },
-  owner: "allisonkosy",
+  owner: "zion_tcog",
 };

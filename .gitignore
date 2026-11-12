@@ -16,6 +16,7 @@ GoogleService-Info.plist
 .env
 .env.local
 apps/cms/.env.local
+apps/mobile/test-zion-4bf13-8d0a87c5dd82.json
 **/build/
 **/.gradle/
 **/.cxx/

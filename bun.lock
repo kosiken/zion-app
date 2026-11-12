@@ -1600,7 +1600,7 @@
 
     "normalize-path": ["normalize-path@3.0.0", "", {}, "sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA=="],
 
-    "noxcturnal": ["noxcturnal@0.1.7", "", { "dependencies": { "@babel/code-frame": "^7.20.0", "@oxc-project/types": "0.154.0" }, "optionalDependencies": { "@noxcturnal/noxcturnal-darwin-arm64": "0.1.7" } }, ""],
+    "noxcturnal": ["noxcturnal@0.1.7","",{"dependencies":{"@babel/code-frame":"^7.20.0","@oxc-project/types":"0.154.0"},"optionalDependencies":{"@noxcturnal/noxcturnal-darwin-arm64":"0.1.7","@noxcturnal/noxcturnal-linux-x64-gnu":"0.1.7"}},""],
 
     "npm-package-arg": ["npm-package-arg@11.0.3", "", { "dependencies": { "hosted-git-info": "^7.0.0", "proc-log": "^4.0.0", "semver": "^7.3.5", "validate-npm-package-name": "^5.0.0" } }, ""],
 
@@ -3115,5 +3115,7 @@
     "@react-native-firebase/app/firebase/@firebase/firestore/@grpc/grpc-js/@types/node/undici-types": ["undici-types@8.9.0", "", {}, ""],
 
     "@zion/mobile/firebase/@firebase/firestore/@grpc/grpc-js/@types/node/undici-types": ["undici-types@8.9.0", "", {}, ""],
+    "@noxcturnal/noxcturnal-linux-x64-gnu": ["@noxcturnal/noxcturnal-linux-x64-gnu@0.1.7","",{"os":"linux","cpu":"x64"},"sha512-zrh+tt1joOXInYjinh4Ff51MJgUZsXi6vJe8Ew+y1pg//YoZbzBgmMz5W8Cf5p8VxcvPCHBbUKqVroA5FftGkg=="],
+
   }
 }
