@@ -69,7 +69,7 @@ module.exports = {
   },
   extra: {
     eas: {
-      projectId: "a499e756-73df-44d2-a336-f00e14d73810",
+      projectId: "215672e7-ccbe-427e-a434-141dc60178ed",
     },
     router: {
       asyncRoutes: {
