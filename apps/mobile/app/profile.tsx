@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, Image } from "react-native";
+import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, Image, Alert, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -11,6 +11,7 @@ import { getJSON, setJSON, KEYS } from "../src/lib/storage";
 import { summary } from "../src/lib/streaks";
 import { logOut, setDisplayName } from "../src/lib/auth";
 import { useSession } from "../src/lib/session";
+import { deleteAccount } from "../src/lib/account";
 import type { StreakSummary } from "../src/types";
 
 export default function Profile() {
@@ -80,6 +81,32 @@ export default function Profile() {
     }
   };
 
+  const runDelete = async () => {
+    if (!user) return;
+    setWorking(true);
+    setAccountError("");
+    try {
+      await deleteAccount(user);
+    } catch {
+      setAccountError("Could not delete your account. Check your connection and try again.");
+      setWorking(false);
+    }
+  };
+
+  const confirmDelete = () => {
+    if (!user || working) return;
+    const message =
+      "This permanently deletes your account, trivia scores and leaderboard entries, and clears your data on this device. This cannot be undone.";
+    if (Platform.OS === "web") {
+      if (globalThis.confirm?.(`Delete account?\n\n${message}`)) void runDelete();
+      return;
+    }
+    Alert.alert("Delete account?", message, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => void runDelete() },
+    ]);
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.pine }}>
       <ScrollView showsVerticalScrollIndicator={false}>
@@ -127,6 +154,9 @@ export default function Profile() {
             <Text className="mb-lg text-caption font-body-medium text-secondary">Signed in as {user?.email}</Text>
             {accountError ? <Text style={{ color: colors.danger, marginBottom: 12 }}>{accountError}</Text> : null}
             <Button title={working ? "Please wait…" : "Log out"} variant="ghost" onPress={signOut} disabled={working} />
+            <Pressable onPress={confirmDelete} disabled={working} style={{ marginTop: 16, alignItems: "center", padding: 8 }}>
+              <Text style={{ color: colors.danger, fontFamily: fonts.body }}>Delete account</Text>
+            </Pressable>
           </Card>
 
           <Text className="mt-[18px] text-caption font-body text-muted">

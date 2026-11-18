@@ -95,3 +95,8 @@ export interface StorageSchema {
 }
 
 export type StorageKey = keyof StorageSchema;
+
+// Removes everything stored on this device for one user (used after account deletion).
+export async function clearUserStorage(uid: string): Promise<void> {
+  await AsyncStorage.multiRemove([...userKeys].map((key) => `${key}.${uid}`));
+}

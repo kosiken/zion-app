@@ -11,7 +11,8 @@
     "mobile:ios": "npm run ios --workspace @zion/mobile",
     "mobile:export": "npm run export --workspace @zion/mobile",
     "cms": "npm run dev --workspace @zion/cms",
-    "cms:build": "npm run build --workspace @zion/cms"
+    "cms:build": "npm run build --workspace @zion/cms",
+    "web:build": "npm run build --workspace @zion/mobile"
   },
   "devDependencies": {
     "firebase-tools": "^15.34.0"
