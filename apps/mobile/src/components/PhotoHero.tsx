@@ -79,7 +79,9 @@ export default function PhotoHero({
         ) : <View />}
         {right || <View />}
       </SafeAreaView>
-      {top ? <SafeAreaView edges={["top"]} style={styles.topContent}>{top}</SafeAreaView> : null}
+      {/* box-none: this overlay spans the full width from the top of the screen, over the
+          back/right buttons, so let touches on its empty areas through to them. */}
+      {top ? <SafeAreaView edges={["top"]} style={styles.topContent} pointerEvents="box-none">{top}</SafeAreaView> : null}
       <View style={styles.body}>
         {!!eyebrow && <Text style={styles.eyebrow}>{eyebrow}</Text>}
         {!!title && <Text style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.12) }]}>{title}</Text>}
