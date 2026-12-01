@@ -1,0 +1,68 @@
+# Upload an already-built archive to the stores. Building is separate
+# (e.g. `eas build --local --platform ios --profile production`).
+#
+#   fastlane ios upload ipa:path/to/ZionTCOG.ipa              # → TestFlight
+#   fastlane android upload aab:path/to/app.aab [track:internal]
+#
+# Credentials come from the environment (see fastlane/UPLOADING.md); none are stored here.
+
+# Keep fastlane from regenerating fastlane/README.md on every run.
+ENV["FASTLANE_SKIP_DOCS"] ||= "1"
+
+APP_ID = "org.ziontcog.app"
+
+def require_file!(path, what)
+  UI.user_error!("Pass #{what}, e.g. #{what}:path/to/file") if path.to_s.empty?
+  full = File.expand_path(path, Dir.pwd)
+  UI.user_error!("#{what} not found: #{full}") unless File.exist?(full)
+  full
+end
+
+def require_env!(*names)
+  missing = names.reject { |n| ENV[n].to_s.strip != "" }
+  UI.user_error!("Set #{missing.join(', ')} (see fastlane/UPLOADING.md)") unless missing.empty?
+end
+
+platform :ios do
+  desc "Upload an .ipa to TestFlight (App Store Connect API key)"
+  lane :upload do |options|
+    ipa = require_file!(options[:ipa], "ipa")
+    require_env!("ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_KEY_PATH")
+
+    api_key = app_store_connect_api_key(
+      key_id: ENV["ASC_KEY_ID"],
+      issuer_id: ENV["ASC_ISSUER_ID"],
+      key_filepath: File.expand_path(ENV["ASC_KEY_PATH"], Dir.pwd),
+    )
+
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: ipa,
+      app_identifier: APP_ID,
+      # Don't block the terminal while Apple processes the build.
+      skip_waiting_for_build_processing: true,
+    )
+  end
+end
+
+platform :android do
+  desc "Upload an .aab to Google Play (default track: internal)"
+  lane :upload do |options|
+    aab = require_file!(options[:aab], "aab")
+    require_env!("PLAY_JSON_KEY_PATH")
+
+    upload_to_play_store(
+      json_key: File.expand_path(ENV["PLAY_JSON_KEY_PATH"], Dir.pwd),
+      package_name: APP_ID,
+      aab: aab,
+      track: options[:track] || "internal",
+      # Uploads the binary only; store listing and screenshots are managed in the consoles.
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      # A new app's first upload must be a draft until the listing is complete in Play Console.
+      release_status: options[:status] || "completed",
+    )
+  end
+end

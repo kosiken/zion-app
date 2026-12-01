@@ -27,3 +27,11 @@ _from-claude-chat/base/
 
 # Tester names and emails
 testers.csv
+
+# Store upload credentials
+play-service-account*.json
+*.p8
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots
+fastlane/test_output
