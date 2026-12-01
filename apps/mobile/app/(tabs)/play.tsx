@@ -33,20 +33,20 @@ export default function Play() {
           className="px-4xl pt-sm pb-5xl"
         >
           <SafeAreaView edges={["top"]}>
-            <Eyebrow style={{ color: "#E9CE9F" }}>Word Games</Eyebrow>
-            <Text className="font-display text-[26px] leading-[30px] text-cream mt-md">
-              Play your way{"\n"}into the Word.
-            </Text>
-            <View className="flex-row gap-lg mt-[18px]">
-              <View className="flex-row items-center gap-sm bg-[rgba(255,255,255,0.06)] py-md px-2xl rounded-pill">
-                <MaterialCommunityIcons name="star-four-points" size={16} color={colors.sand} />
-                <Text className="font-body-medium text-[13px] text-cream">{points} pts</Text>
-              </View>
-              <View className="flex-row items-center gap-sm bg-[rgba(255,255,255,0.06)] py-md px-2xl rounded-pill">
-                <MaterialCommunityIcons name="trophy-variant" size={16} color={colors.sand} />
-                <Text className="font-body-medium text-[13px] text-cream">Best: {high}</Text>
-              </View>
-            </View>
+            <View className="px-3xl">    <Eyebrow style={{ color: "#E9CE9F" }}>Word Games</Eyebrow>
+              <Text className="font-display text-[26px] leading-[30px] text-cream mt-md">
+                Play your way{"\n"}into the Word.
+              </Text>
+              <View className="flex-row gap-lg mt-[18px]">
+                <View className="flex-row items-center gap-sm bg-[rgba(255,255,255,0.06)] py-md px-2xl rounded-pill">
+                  <MaterialCommunityIcons name="star-four-points" size={16} color={colors.sand} />
+                  <Text className="font-body-medium text-[13px] text-cream">{points} pts</Text>
+                </View>
+                <View className="flex-row items-center gap-sm bg-[rgba(255,255,255,0.06)] py-md px-2xl rounded-pill">
+                  <MaterialCommunityIcons name="trophy-variant" size={16} color={colors.sand} />
+                  <Text className="font-body-medium text-[13px] text-cream">Best: {high}</Text>
+                </View>
+              </View></View>
           </SafeAreaView>
         </LinearGradient>
 
