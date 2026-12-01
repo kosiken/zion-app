@@ -5,6 +5,7 @@
 // the RNFirebase plugins and googleServicesFile references are simply omitted,
 // so `expo export` / web still work. See FIREBASE-SETUP.md.
 const fs = require("fs");
+const { version } = require("./package.json");
 const path = require("path");
 
 const IOS_GS = path.join(__dirname, "GoogleService-Info.plist");
@@ -93,7 +94,7 @@ module.exports = () => {
     name: "Zion TCOG",
     slug: "zion-tcog",
     owner: "ziontcog",
-    version: "1.1.0",
+    version, // from package.json
     // Store build numbers are managed by EAS (eas.json → appVersionSource: remote).
     orientation: "portrait",
     icon: "./assets/icon.png",
