@@ -11,11 +11,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:firebase-runtime": "node --no-experimental-require-module --test scripts/firebase-runtime.test.cjs",
-    "set-role": "node --experimental-strip-types scripts/set-role.mts",
     "seed": "node --experimental-strip-types scripts/seed-content.mts"
   },
   "dependencies": {
-    "@zion/theme": "*",
     "firebase": "13.0.0",
     "firebase-admin": "14.5.0",
     "next": "16.4.2",
@@ -25,11 +23,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "4.3.3",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "tailwindcss": "4.3.3",
     "typescript": "^5"
   }
 }

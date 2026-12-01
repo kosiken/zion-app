@@ -26,6 +26,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@zion/models": [
+        "./src/models.ts"
       ]
     }
   },

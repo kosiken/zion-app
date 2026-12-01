@@ -1,25 +1,19 @@
 import { useState, useCallback } from "react";
-import { View, Text, ScrollView, ActivityIndicator } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
+import { ScrollView } from "../../src/components/core";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { colors } from "../../src/theme";
-import { Card, Eyebrow, Pill } from "../../src/components/ui";
+import { colors, themed } from "../../src/theme";
+import { Card, Eyebrow, Button, Pill } from "../../src/components/ui";
 import { getJSON, KEYS } from "../../src/lib/storage";
 import { summary } from "../../src/lib/streaks";
-import { loadMyResults, loadTriviaSets } from "../../src/lib/trivia";
-import type { SetResult, TriviaSet } from "../../src/types";
 
 export default function Play() {
   const router = useRouter();
   const [high, setHigh] = useState(0);
   const [points, setPoints] = useState(0);
-  const [sets, setSets] = useState<TriviaSet[] | null>(null);
-  const [results, setResults] = useState<Record<string, SetResult>>({});
-
-  const openSet = (set: TriviaSet) =>
-    router.push({ pathname: "/game", params: { setId: set.id, title: set.title, retryable: set.retryable ? "1" : "0" } });
 
   useFocusEffect(
     useCallback(() => {
@@ -27,15 +21,6 @@ export default function Play() {
         setHigh((await getJSON(KEYS.gameHigh)) || 0);
         setPoints((await summary()).points);
       })();
-      let active = true;
-      loadTriviaSets().then((list) => {
-        if (active) setSets(list);
-      });
-      loadMyResults().then(
-        (mine) => { if (active) setResults(mine); },
-        () => { /* offline: no played state; the game screen + server still guard */ },
-      );
-      return () => { active = false; };
     }, [])
   );
 
@@ -43,89 +28,53 @@ export default function Play() {
     <View className="flex-1 bg-background">
       <ScrollView showsVerticalScrollIndicator={false}>
         <LinearGradient
-          colors={["#1A2C21", colors.pine]}
-          style={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 24, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}
+          colors={["#2E2558", "#141026"]}
+          style={{ borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}
+          className="px-4xl pt-sm pb-5xl"
         >
           <SafeAreaView edges={["top"]}>
-            <Eyebrow>Play & grow</Eyebrow>
-            <Text className="mt-md font-display text-[26px] leading-[30px] text-primary">
-              Sharpen your{"\n"}knowledge of the Word.
+            <Eyebrow style={{ color: "#E9CE9F" }}>Word Games</Eyebrow>
+            <Text className="font-display text-[26px] leading-[30px] text-cream mt-md">
+              Play your way{"\n"}into the Word.
             </Text>
-            <View className="mt-4xl flex-row gap-lg">
-              <View className="flex-row items-center gap-sm rounded-pill bg-white/5 px-2xl py-md">
+            <View className="flex-row gap-lg mt-[18px]">
+              <View className="flex-row items-center gap-sm bg-[rgba(255,255,255,0.06)] py-md px-2xl rounded-pill">
                 <MaterialCommunityIcons name="star-four-points" size={16} color={colors.sand} />
-                <Text className="font-body-medium text-[13px] text-primary">{points} pts</Text>
+                <Text className="font-body-medium text-[13px] text-cream">{points} pts</Text>
               </View>
-              <View className="flex-row items-center gap-sm rounded-pill bg-white/5 px-2xl py-md">
+              <View className="flex-row items-center gap-sm bg-[rgba(255,255,255,0.06)] py-md px-2xl rounded-pill">
                 <MaterialCommunityIcons name="trophy-variant" size={16} color={colors.sand} />
-                <Text className="font-body-medium text-[13px] text-primary">Best: {high}</Text>
+                <Text className="font-body-medium text-[13px] text-cream">Best: {high}</Text>
               </View>
             </View>
           </SafeAreaView>
         </LinearGradient>
 
         <View className="p-4xl">
-          <Card elevated className="mb-3xl">
-            <View className="mb-2xl h-10xl w-10xl items-center justify-center rounded-[18px] bg-sand/10">
-              <MaterialCommunityIcons name="head-question" size={34} color={colors.sand} />
-            </View>
-            <Pill>Live now</Pill>
-            <Text className="mt-lg font-display text-[24px] text-primary">Bible Trivia Challenge</Text>
-            <Text className="mt-md font-body text-[14px] leading-[21px] text-secondary">
-              Pick a set. 10 questions against the clock. Score well to climb this cycle's leaderboard.
-            </Text>
-          </Card>
+          {/* Bible Trivia */}
+          <Pressable onPress={() => router.push("/game")} style={({ pressed }) => [styles.gameCard, pressed && { transform: [{ scale: 0.98 }] }]}>
+            <LinearGradient colors={["#5B4A9E", "#2E2558"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gameInner}>
+              <MaterialCommunityIcons name="head-question" size={120} color="rgba(255,255,255,0.07)" style={styles.gameWatermark} />
+              <View style={styles.gameTag}><Text style={styles.gameTagText}>Live now</Text></View>
+              <Text style={styles.gameTitle}>Bible Trivia{"\n"}Challenge</Text>
+              <Text style={styles.gameSub}>10 questions against the clock. Earn up to 30 leaderboard points a day from games.</Text>
+              <View style={styles.gameBtn}><Text style={[styles.gameBtnText, { color: "#2E2558" }]}>Play now  ▶</Text></View>
+            </LinearGradient>
+          </Pressable>
 
-          {sets === null ? (
-            <View className="mb-3xl items-center py-4xl">
-              <ActivityIndicator color={colors.sand} />
-              <Text className="mt-md font-body text-[13px] text-secondary">Loading sets…</Text>
-            </View>
-          ) : (
-            sets.map((set) => {
-              const result = results[set.id];
-              const played = !!result && result.attempts > 0;
-              const locked = played && !set.retryable;
-              const sub = locked
-                ? `Completed · ${result.bestScore}/${result.bestTotal}`
-                : played
-                  ? `Best ${result.bestScore}/${result.bestTotal} · Play again`
-                  : !set.retryable
-                    ? "One try"
-                    : null;
-              return (
-                <Card key={set.id} onPress={locked ? undefined : () => openSet(set)} className={`mb-xl ${locked ? "opacity-60" : ""}`}>
-                  <View className="flex-row items-center">
-                    <View className="h-10xl w-10xl items-center justify-center rounded-[18px] bg-sand/10">
-                      <MaterialCommunityIcons name="cards-outline" size={26} color={colors.sand} />
-                    </View>
-                    <View className="ml-2xl flex-1">
-                      <Text className="font-display text-[18px] text-primary" numberOfLines={2}>{set.title}</Text>
-                      {sub ? <Text className="mt-xxs font-body text-[13px] text-secondary">{sub}</Text> : null}
-                    </View>
-                    <MaterialCommunityIcons name={locked ? "check-circle" : "play-circle"} size={30} color={colors.sand} />
-                  </View>
-                </Card>
-              );
-            })
-          )}
+          {/* Verse Puzzle */}
+          <Pressable onPress={() => router.push("/puzzle")} style={({ pressed }) => [styles.gameCard, pressed && { transform: [{ scale: 0.98 }] }]}>
+            <LinearGradient colors={["#2F8C83", "#164A45"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gameInner}>
+              <MaterialCommunityIcons name="puzzle" size={120} color="rgba(255,255,255,0.07)" style={styles.gameWatermark} />
+              <View style={styles.gameTag}><Text style={styles.gameTagText}>3 verses</Text></View>
+              <Text style={styles.gameTitle}>Verse Puzzle</Text>
+              <Text style={styles.gameSub}>Put the scripture back in order, word by word. Hide the Word in your heart.</Text>
+              <View style={styles.gameBtn}><Text style={[styles.gameBtnText, { color: "#164A45" }]}>Start puzzle  ▶</Text></View>
+            </LinearGradient>
+          </Pressable>
 
-          <View className="h-xl" />
-          <Card className="mb-3xl opacity-90">
-            <View className="flex-row items-center">
-              <View className="h-10xl w-10xl items-center justify-center rounded-[18px] bg-sage/10">
-                <MaterialCommunityIcons name="puzzle" size={26} color={colors.sage} />
-              </View>
-              <View className="ml-2xl flex-1">
-                <Text className="font-display text-[18px] text-primary">Verse Puzzle</Text>
-                <Text className="mt-xxs font-body text-[13px] text-secondary">Unscramble the scripture. Coming soon.</Text>
-              </View>
-              <Pill tone="sage">Soon</Pill>
-            </View>
-          </Card>
-
-          <Card className="border-sand/20 bg-sand/5">
-            <Text className="text-center font-display-italic text-[14px] leading-[21px] text-primary">
+          <Card className="bg-[rgba(233,206,159,0.06)] border-[rgba(233,206,159,0.2)]">
+            <Text className="font-display-italic text-[14px] leading-[21px] text-cream text-center">
               "Study to show yourself approved unto God." — 2 Timothy 2:15
             </Text>
           </Card>
@@ -134,3 +83,15 @@ export default function Play() {
     </View>
   );
 }
+
+const styles = themed(() => ({
+  gameCard: { borderRadius: 26, overflow: "hidden", marginBottom: 16 },
+  gameInner: { padding: 22, minHeight: 210, justifyContent: "flex-end" },
+  gameWatermark: { position: "absolute", right: -12, top: -10 },
+  gameTag: { alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.16)", borderRadius: 100, paddingVertical: 5, paddingHorizontal: 11, marginBottom: 14 },
+  gameTagText: { fontFamily: "SpaceGrotesk_500Medium", fontSize: 11, letterSpacing: 1, textTransform: "uppercase", color: "#FFFFFF" },
+  gameTitle: { fontFamily: "Fraunces_600SemiBold", fontSize: 28, lineHeight: 32, color: "#FFFFFF" },
+  gameSub: { fontFamily: "SpaceGrotesk_400Regular", fontSize: 13.5, lineHeight: 20, color: "rgba(255,255,255,0.82)", marginTop: 8 },
+  gameBtn: { alignSelf: "flex-start", backgroundColor: "#FFFFFF", borderRadius: 100, paddingVertical: 11, paddingHorizontal: 18, marginTop: 16 },
+  gameBtnText: { fontFamily: "SpaceGrotesk_500Medium", fontSize: 14 },
+}));

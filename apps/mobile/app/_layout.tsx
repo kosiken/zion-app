@@ -1,10 +1,10 @@
 import "../global.css";
-import { useEffect } from "react";
-import { Stack, useRouter } from "expo-router";
+import { useEffect, useState, useCallback } from "react";
+import { Stack, useRouter, useSegments, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import * as Notifications from "expo-notifications";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import {
   useFonts,
   Fraunces_600SemiBold,
@@ -17,17 +17,24 @@ import {
 } from "@expo-google-fonts/space-grotesk";
 import { colors } from "../src/theme";
 import { rescheduleAll } from "../src/lib/notify";
-import { SessionProvider, useSession } from "../src/lib/session";
+import { AuthProvider, useAuth } from "../src/lib/AuthContext";
+import { ThemeProvider, useTheme } from "../src/lib/ThemeContext";
+import { applyCachedSettings, loadContent } from "../src/lib/content";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-export default function RootLayout() {
-  return <SessionProvider><AppNavigator /></SessionProvider>;
-}
+const ROUTE = {
+  "firebase-setup": "/firebase-setup",
+  "(auth)": "/(auth)/sign-in",
+  onboarding: "/onboarding",
+} as const satisfies Record<string, Href>;
 
-function AppNavigator() {
+function RootNavigator() {
   const router = useRouter();
-  const { user, onboarded, loading } = useSession();
+  const segments = useSegments();
+  const { status } = useAuth();
+  const { mode, ready: themeReady } = useTheme();
+  const [booting, setBooting] = useState(true);
 
   const [fontsLoaded] = useFonts({
     Fraunces_600SemiBold,
@@ -36,59 +43,110 @@ function AppNavigator() {
     SpaceGrotesk_500Medium,
     SpaceGrotesk_700Bold,
   });
+
+  // One-time boot work: local notification reschedule (preserved behavior).
   useEffect(() => {
-    // Local scheduled notifications are native-only; Safari also rejects prompts outside a tap.
-    if (Platform.OS !== "web") rescheduleAll().catch(() => {});
+    (async () => {
+      // Last-known dashboard settings first (instant, offline-safe), then
+      // refresh content in the background and re-plan notifications with it.
+      await applyCachedSettings().catch(() => {});
+      setBooting(false);
+      try {
+        await loadContent({ force: true });
+        await rescheduleAll();
+      } catch {
+        /* ignore */
+      }
+    })();
   }, []);
 
-  // Tapping a notification can deep-link into a screen
+  // Notification deep links (preserved).
   useEffect(() => {
     const sub = Notifications.addNotificationResponseReceivedListener((resp) => {
       const route = resp?.notification?.request?.content?.data?.route;
-      if (typeof route === "string" && route) {
-        try { router.push(route); } catch { /* ignore */ }
+      if (route) {
+        try {
+          router.push(route as Href);
+        } catch {
+          /* ignore */
+        }
       }
     });
     return () => sub.remove();
   }, [router]);
 
-  useEffect(() => {
-    if ((fontsLoaded || Platform.OS === "web") && !loading) SplashScreen.hideAsync().catch(() => {});
-  }, [fontsLoaded, loading]);
+  // The session (src/lib/AuthContext.tsx) decides where the member belongs;
+  // this only waits for it and for the fonts/boot work.
+  const ready = fontsLoaded && !booting && status !== "loading";
 
-  // WebKit can leave some document.fonts.load() promises pending forever, so on web
-  // render immediately and let the browser swap fonts in when they arrive.
-  if ((!fontsLoaded && Platform.OS !== "web") || loading) return null;
+  useEffect(() => {
+    if (!ready) return;
+    const seg0 = segments[0];
+    const target =
+      status === "unconfigured"
+        ? "firebase-setup"
+        : status === "signed-out"
+          ? "(auth)"
+          : status === "needs-onboarding"
+            ? "onboarding"
+            : null; // ready: anywhere in the app except the gate screens
+    if (target) {
+      if (seg0 !== target) router.replace(ROUTE[target]);
+    } else if (seg0 === "(auth)" || seg0 === "onboarding" || seg0 === "firebase-setup") {
+      router.replace("/(tabs)");
+    }
+  }, [ready, status, segments, router]);
+
+  const onLayout = useCallback(async () => {
+    if (ready) await SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+
+  if (!fontsLoaded || !themeReady) return null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.pine }}>
-      <StatusBar style="light" />
+    <View style={{ flex: 1, backgroundColor: colors.pine }} onLayout={onLayout}>
+      <StatusBar style={mode === "light" ? "dark" : "light"} />
       <Stack
+        key={mode}
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.pine },
+          // One consistent motion language: pushed screens slide in from the
+          // right; sign-in / onboarding / setup cross-fade; the game rises up.
           animation: "slide_from_right",
+          animationDuration: 260,
+          gestureEnabled: true,
         }}
       >
-        <Stack.Screen name="index" />
-        <Stack.Protected guard={!user}>
-          <Stack.Screen name="auth" />
-        </Stack.Protected>
-        <Stack.Protected guard={!!user && !onboarded}>
-          <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!!user && onboarded}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="devotional" options={{ presentation: "card" }} />
-          <Stack.Screen name="update" />
-          <Stack.Screen name="reminders" />
-          <Stack.Screen name="prayer" />
-          <Stack.Screen name="give" />
-          <Stack.Screen name="game" options={{ presentation: "modal" }} />
-          <Stack.Screen name="leaderboard" />
-          <Stack.Screen name="profile" />
-        </Stack.Protected>
+        <Stack.Screen name="(auth)" options={{ gestureEnabled: false, animation: "fade" }} />
+        <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+        <Stack.Screen name="devotional" options={{ presentation: "card" }} />
+        <Stack.Screen name="update" />
+        <Stack.Screen name="reminders" />
+        <Stack.Screen name="prayer" />
+        <Stack.Screen name="give" />
+        <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: "fade" }} />
+        <Stack.Screen name="game" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+        <Stack.Screen name="leaderboard" />
+        <Stack.Screen name="profile" />
+        <Stack.Screen name="study" />
+        <Stack.Screen name="sermon-note" />
+        <Stack.Screen name="journal" />
+        <Stack.Screen name="bible" />
+        <Stack.Screen name="community" />
+        <Stack.Screen name="puzzle" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+        <Stack.Screen name="firebase-setup" options={{ gestureEnabled: false, animation: "fade" }} />
       </Stack>
     </View>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <RootNavigator />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

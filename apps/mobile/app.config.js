@@ -1,82 +1,129 @@
-const fs = require("node:fs");
-const path = require("node:path");
+// Zion TCOG — dynamic Expo config.
+// This file replaces app.json so Firebase native config can be wired in only
+// when the real credential files are present at the project root. It never
+// fabricates credentials: if the files are absent (as in CI or a fresh clone),
+// the RNFirebase plugins and googleServicesFile references are simply omitted,
+// so `expo export` / web still work. See FIREBASE-SETUP.md.
+const fs = require("fs");
+const path = require("path");
 
-// Native Firebase config files. They're git-ignored, so EAS gets them via the repo-root
-// .easignore. Fail loudly when one is missing instead of building without Firebase.
-const iosFile = "./GoogleService-Info.plist";
-const androidFile = "./google-services.json";
-// Web deployment does not need the git-ignored native Firebase service files.
-for (const file of process.env.ZION_WEB_BUILD === "1" ? [] : [iosFile, androidFile]) {
-  if (!fs.existsSync(path.join(__dirname, file))) {
-    throw new Error(`Missing apps/mobile/${file.slice(2)}: download it from the Firebase console (see FIREBASE-SETUP.md).`);
+const IOS_GS = path.join(__dirname, "GoogleService-Info.plist");
+const ANDROID_GS = path.join(__dirname, "google-services.json");
+
+const hasIosFirebase = fs.existsSync(IOS_GS);
+const hasAndroidFirebase = fs.existsSync(ANDROID_GS);
+const hasAnyFirebase = hasIosFirebase || hasAndroidFirebase;
+
+module.exports = () => {
+  const plugins = [
+    "expo-router",
+    "expo-font",
+    "expo-dev-client",
+    [
+      "expo-splash-screen",
+      {
+        image: "./assets/splash.png",
+        resizeMode: "contain",
+        backgroundColor: "#3C4D45",
+      },
+    ],
+    [
+      "expo-notifications",
+      {
+        icon: "./assets/notification-icon.png",
+        color: "#E9CE9F",
+      },
+    ],
+    [
+      "expo-image-picker",
+      {
+        photosPermission:
+          "Zion uses your photos so you can set a profile picture.",
+      },
+    ],
+    [
+      "expo-build-properties",
+      {
+        // react-native-firebase resolves Firebase via Swift Package Manager,
+        // which requires dynamic (not static) framework linkage on iOS.
+        ios: { useFrameworks: "dynamic" },
+        // Firebase's Android SDK (firebase-auth 25) is compiled with Kotlin 2.4 (2.4.20 is the newest
+        // Kotlin that Expo SDK 58's compiler plugins are published for);
+        // the default Kotlin for RN 0.88 is 2.2, which can't read it.
+        android: { kotlinVersion: "2.4.20" },
+      },
+    ],
+  ];
+
+  // Only register the React Native Firebase config plugins when at least one
+  // real platform credential file exists. Firestore has no separate plugin.
+  if (hasAnyFirebase) {
+    plugins.push("@react-native-firebase/app");
+    plugins.push("@react-native-firebase/auth");
   }
-}
 
-module.exports = {
-  name: "Zion TCOG",
-  slug: "zion-tcog",
-  version: "1.0.0",
-  orientation: "portrait",
-  icon: "./assets/icon.png",
-  scheme: "ziontcog",
-  userInterfaceStyle: "dark",
-  assetBundlePatterns: ["**/*"],
-  ios: {
-    supportsTablet: true,
-    bundleIdentifier: "org.ziontestcog.ios",
+  const ios = {
+    // iPhone-only for the first release (no iPad screenshots needed; it still
+    // runs on iPad in iPhone mode).
+    supportsTablet: false,
+    bundleIdentifier: "org.ziontcog.app",
     infoPlist: {
-      UIBackgroundModes: ["remote-notification"],
+      // Standard HTTPS only — no export-compliance paperwork needed.
       ITSAppUsesNonExemptEncryption: false,
     },
-    googleServicesFile: iosFile,
-  },
-  android: {
+  };
+  if (hasIosFirebase) ios.googleServicesFile = "./GoogleService-Info.plist";
+
+  const android = {
     package: "org.ziontcog.app",
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
-      backgroundColor: "#0E1A14",
+      backgroundColor: "#3C4D45",
     },
+    // No SCHEDULE_EXACT_ALARM: Google Play only allows it for clock/calendar
+    // apps. Reminders still fire on time (Android may shift them by a minute).
     permissions: [
-      "android.permission.RECEIVE_BOOT_COMPLETED",
-      "android.permission.SCHEDULE_EXACT_ALARM",
-      "android.permission.POST_NOTIFICATIONS",
-      "android.permission.RECORD_AUDIO",
+      "RECEIVE_BOOT_COMPLETED",
+      "POST_NOTIFICATIONS",
     ],
-    googleServicesFile: androidFile,
-  },
-  web: {
-    bundler: "metro",
-    output: "static",
-    favicon: "./assets/favicon.png",
-  },
-  plugins: [
-    "expo-router",
-    "expo-font",
-    ["expo-notifications", { icon: "./assets/notification-icon.png", color: "#E9CE9F" }],
-    ["expo-image-picker", { photosPermission: "Zion uses your photos so you can set a profile picture." }],
-    "@react-native-community/datetimepicker",
-    "expo-asset",
-    ["expo-splash-screen", { image: "./assets/splash.png", resizeMode: "contain", backgroundColor: "#0E1A14" }],
-    "expo-status-bar",
-    "expo-web-browser",
-    "@react-native-firebase/app",
-    "@react-native-firebase/auth",
-    "./plugins/with-firebase-configure",
-    // React Native Firebase pulls Firebase in via SPM, which only links with dynamic frameworks.
-    ["expo-build-properties", { ios: { useFrameworks: "dynamic" } }],
-  ],
-  experiments: {
-    typedRoutes: false,
-  },
-  extra: {
-    eas: {
-      projectId: "215672e7-ccbe-427e-a434-141dc60178ed",
+  };
+  if (hasAndroidFirebase) android.googleServicesFile = "./google-services.json";
+
+  return {
+    name: "Zion TCOG",
+    slug: "zion-tcog",
+    owner: "ziontcog",
+    version: "1.1.0",
+    // Store build numbers are managed by EAS (eas.json → appVersionSource: remote).
+    orientation: "portrait",
+    icon: "./assets/icon.png",
+    scheme: "ziontcog",
+    userInterfaceStyle: "dark",
+    newArchEnabled: true,
+    assetBundlePatterns: ["**/*"],
+    ios,
+    android,
+    web: {
+      bundler: "metro",
+      output: "single",
+      favicon: "./assets/favicon.png",
     },
-    router: {
-      asyncRoutes: {
-        web: true,
+    plugins,
+    experiments: {
+      typedRoutes: false,
+    },
+    extra: {
+      eas: {
+        // Expo project "zion-tcog" owned by the ziontcog Expo account.
+        projectId: "39e38140-ffce-4ef3-a836-92093083700c",
+      },
+      // Surfaced to the app so it can show a friendly "Firebase not configured"
+      // state instead of crashing when credentials are missing in a given build.
+      firebaseConfigured: hasAnyFirebase,
+      firebasePlatforms: {
+        ios: hasIosFirebase,
+        android: hasAndroidFirebase,
       },
     },
-  },
-  owner: "zion_tcog",
+  };
 };

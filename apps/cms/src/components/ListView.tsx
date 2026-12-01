@@ -19,7 +19,7 @@ export function ListView({
   label: string;
   singular: string;
   rows: Row[];
-  /** Where item links point, e.g. "/updates" or "/trivia". */
+  /** Where item links point, e.g. "/trivia". */
   basePath: string;
 }) {
   const [search, setSearch] = useState("");
@@ -44,14 +44,22 @@ export function ListView({
       router.refresh();
     });
 
+  const filters: Filter[] = ["all", "published", "draft"];
+  const filterLabel: Record<Filter, string> = { all: "All", published: "Published", draft: "Drafts" };
+
   return (
-    <section className="rounded-card border border-border bg-surface p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-title-sm text-primary">{label}</h1>
-        <div className="flex gap-2">
+    <>
+      <header className="page-head">
+        <div>
+          <h1>{label}</h1>
+          <p className="muted">
+            {visible.length} shown · {rows.length} total · {rows.filter((r) => r.published).length} published
+          </p>
+        </div>
+        <div className="actions" style={{ margin: 0 }}>
           {type === "trivia-sets" && (
             <button
-              className="btn-secondary"
+              className="btn"
               disabled={pending}
               onClick={() => {
                 if (confirm("Import missing starter questions as unpublished drafts? Existing questions stay unchanged.")) run(importStarterBank);
@@ -60,42 +68,39 @@ export function ListView({
               Import starter bank
             </button>
           )}
-          <Link href={`${basePath}/new`} className="btn">New {singular}</Link>
+          <Link href={`${basePath}/new`} className="btn gold">+ New {singular}</Link>
         </div>
+      </header>
+      <div className="inline" style={{ marginBottom: 14, flexWrap: "wrap" }}>
+        <div className="tabs" style={{ marginBottom: 0 }}>
+          {filters.map((f) => (
+            <button key={f} className={`tab ${filter === f ? "active" : ""}`} onClick={() => setFilter(f)}>{filterLabel[f]}</button>
+          ))}
+        </div>
+        <span className="spacer" />
+        <input className="search" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
-      <div className="mb-3 flex flex-wrap gap-2">
-        <input className="input max-w-(--container-xs)" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select className="input w-auto" value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
-          <option value="all">All</option>
-          <option value="published">Published</option>
-          <option value="draft">Drafts</option>
-        </select>
-      </div>
-      <p className="mb-2 text-sm text-secondary">
-        {visible.length} shown · {rows.length} total · {rows.filter((r) => r.published).length} published
-      </p>
-      {message && <p className="mb-2 text-sm text-secondary" role="status">{message}</p>}
-      <ul className="divide-y divide-border">
-        {visible.map((r) => (
-          <li key={r.id} className="flex items-center justify-between gap-3 py-2">
-            <Link href={`${basePath}/${r.id}`} className="min-w-0 flex-1 hover:underline">
-              <span className="block truncate text-sm font-medium">{r.title || "(untitled)"}</span>
-              <span className="block text-xs text-muted">{r.subtitle || (type === "devotionals" ? "Evergreen" : "")}</span>
-            </Link>
-            {r.column !== undefined && <span className="hidden shrink-0 text-xs text-secondary sm:block">{r.column}</span>}
-            {r.badge !== undefined && (
-              <span className="rounded-pill border border-border bg-surface-raised px-2 py-0.5 font-medium text-xs text-secondary">{r.badge}</span>
-            )}
-            <span className={`rounded-pill px-2 py-0.5 font-medium text-xs ${r.published ? "border border-success/40 bg-success/15 text-success" : "border border-border bg-surface-raised text-secondary"}`}>
-              {r.published ? "Published" : "Draft"}
-            </span>
-            <button className="btn-secondary text-xs" disabled={pending} onClick={() => run(() => setPublished(type, r.id, !r.published))}>
-              {r.published ? "Unpublish" : "Publish"}
-            </button>
-          </li>
-        ))}
-        {visible.length === 0 && <li className="py-6 text-center text-sm text-muted">Nothing here yet.</li>}
-      </ul>
-    </section>
+      {message && <p className="notice" role="status" style={{ marginBottom: 14 }}>{message}</p>}
+      {visible.length === 0 ? (
+        <div className="card empty">Nothing here yet.</div>
+      ) : (
+        <div className="rows">
+          {visible.map((r) => (
+            <div key={r.id} className="row static">
+              <Link href={`${basePath}/${r.id}`} className="row-main" style={{ color: "inherit", textDecoration: "none" }}>
+                <div className="row-title">{r.title || "(untitled)"}</div>
+                <div className="muted small">{r.subtitle}</div>
+              </Link>
+              {r.column !== undefined && <span className="muted small">{r.column}</span>}
+              {r.badge !== undefined && <span className="pill">{r.badge}</span>}
+              <span className={`pill ${r.published ? "live" : ""}`}>{r.published ? "Published" : "Draft"}</span>
+              <button className="btn" disabled={pending} onClick={() => run(() => setPublished(type, r.id, !r.published))}>
+                {r.published ? "Unpublish" : "Publish"}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
   );
 }

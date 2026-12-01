@@ -1,12 +1,72 @@
 @import "tailwindcss";
 @import "uniwind";
-@import "@zion/theme/theme.css";
 
-/* React Native font names (loaded in app/_layout). Shared colours, spacing and text scale live in @zion/theme. */
+/* ─────────────────────────────────────────────────────────────────────────
+   ZION TCOG — Design language (source of truth)
+   Tailwind v4 theme tokens. See DESIGN-LANGUAGE.md for roles & usage.
+   ───────────────────────────────────────────────────────────────────────── */
 @theme {
+  /* Brand palette */
+  --color-pine: #0E1A14;
+  --color-pine-2: #16241C;
+  --color-card: #1B2C22;
+  --color-card-raised: #223429;
+  --color-forest: #3C4D45;
+  --color-forest-soft: #566B60;
+  --color-sand: #E9CE9F;
+  --color-sand-deep: #D8B87F;
+  --color-cream: #F5EFE2;
+  --color-sage: #A9B8AE;
+  --color-sage-dim: #6E8076;
+  --color-danger: #E08A7A;
+  --color-success: #8FC9A0;
+
+  /* Semantic tokens */
+  --color-background: #0E1A14;
+  --color-surface: #1B2C22;
+  --color-surface-raised: #223429;
+  --color-primary: #F5EFE2;
+  --color-secondary: #A9B8AE;
+  --color-muted: #6E8076;
+  --color-accent: #E9CE9F;
+  --color-border: #344239;
+  --color-border-accent: #665F46;
+
+  /* Radii */
+  --radius-card: 20px;
+  --radius-control: 16px;
+  --radius-pill: 100px;
+
+  /* Named spacing scale (px) */
+  --spacing-xxs: 2px;
+  --spacing-xs: 4px;
+  --spacing-sm: 6px;
+  --spacing-md: 8px;
+  --spacing-lg: 10px;
+  --spacing-xl: 12px;
+  --spacing-2xl: 14px;
+  --spacing-3xl: 16px;
+  --spacing-4xl: 20px;
+  --spacing-5xl: 24px;
+  --spacing-6xl: 32px;
+  --spacing-7xl: 36px;
+  --spacing-8xl: 40px;
+  --spacing-9xl: 48px;
+  --spacing-10xl: 64px;
+  --spacing-11xl: 72px;
+  --spacing-12xl: 80px;
+
+  /* Font families — aligned with the Expo Google Fonts loaded in _layout */
   --font-display: "Fraunces_600SemiBold";
   --font-display-italic: "Fraunces_500Medium_Italic";
   --font-body: "SpaceGrotesk_400Regular";
   --font-body-medium: "SpaceGrotesk_500Medium";
   --font-body-bold: "SpaceGrotesk_700Bold";
 }
+
+/* Convenience font utilities (so `font-display`, `font-body-bold` etc. work) */
+@utility font-display { font-family: "Fraunces_600SemiBold"; }
+@utility font-display-italic { font-family: "Fraunces_500Medium_Italic"; }
+@utility font-body { font-family: "SpaceGrotesk_400Regular"; }
+@utility font-body-medium { font-family: "SpaceGrotesk_500Medium"; }
+@utility font-body-bold { font-family: "SpaceGrotesk_700Bold"; }

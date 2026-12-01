@@ -2,21 +2,20 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { revalidatePath } from "next/cache";
 import { adminDb } from "@/lib/firebase-admin";
-import { contentTypes, ID_PATTERN, isTypeKey, STARTER_SETS, starterSetId, validate, type TypeKey } from "@/lib/content";
-import { requireEditor } from "@/lib/session";
+import { contentTypes, ID_PATTERN, isTypeKey, STARTER_SETS, starterSetId, validate} from "@/lib/content";
+import { requireAdmin } from "@/lib/session";
 import starterBank from "@/data/trivia-seed.json";
 
 export type ActionResult = { ok: true; id?: string; message: string } | { ok: false; error: string };
 
 /** Trivia (sets and questions) all live under /trivia. */
-function revalidateType(type: TypeKey) {
-  if (type === "trivia" || type === "trivia-sets") revalidatePath("/trivia", "layout");
-  else revalidatePath(`/${type}`);
+function revalidateTrivia() {
+  revalidatePath("/trivia", "layout");
 }
 
 export async function saveContent(type: string, id: string | null, values: unknown): Promise<ActionResult> {
   try {
-    await requireEditor();
+    await requireAdmin();
   } catch {
     return { ok: false, error: "Your session has expired or you lack editor access. Sign in again." };
   }
@@ -43,13 +42,13 @@ export async function saveContent(type: string, id: string | null, values: unkno
   } catch {
     return { ok: false, error: "Save failed. The document may no longer exist." };
   }
-  revalidateType(type);
+  revalidateTrivia();
   return { ok: true, id, message: "Saved." };
 }
 
 export async function setPublished(type: string, id: string, published: boolean): Promise<ActionResult> {
   try {
-    await requireEditor();
+    await requireAdmin();
   } catch {
     return { ok: false, error: "Not authorised." };
   }
@@ -62,7 +61,7 @@ export async function setPublished(type: string, id: string, published: boolean)
   } catch {
     return { ok: false, error: "Update failed." };
   }
-  revalidateType(type);
+  revalidateTrivia();
   return { ok: true, message: published ? "Published." : "Unpublished." };
 }
 
@@ -72,7 +71,7 @@ export async function setPublished(type: string, id: string, published: boolean)
  */
 export async function importStarterBank(): Promise<ActionResult> {
   try {
-    await requireEditor();
+    await requireAdmin();
   } catch {
     return { ok: false, error: "Not authorised." };
   }
@@ -107,7 +106,7 @@ export async function importStarterBank(): Promise<ActionResult> {
       });
       return count;
     });
-    revalidateType("trivia");
+    revalidateTrivia();
     return imported === 0
       ? { ok: true, message: "All starter questions are already here." }
       : { ok: true, message: `${imported} drafts imported. Review them before publishing.` };
@@ -119,7 +118,7 @@ export async function importStarterBank(): Promise<ActionResult> {
 /** Permanently deletes one trivia question. Sets are never deleted (unpublish instead). */
 export async function deleteQuestion(id: string): Promise<ActionResult> {
   try {
-    await requireEditor();
+    await requireAdmin();
   } catch {
     return { ok: false, error: "Not authorised." };
   }
@@ -132,6 +131,6 @@ export async function deleteQuestion(id: string): Promise<ActionResult> {
   } catch {
     return { ok: false, error: "Delete failed." };
   }
-  revalidateType("trivia");
+  revalidateTrivia();
   return { ok: true, message: "Question deleted." };
 }

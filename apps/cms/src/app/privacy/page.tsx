@@ -9,13 +9,14 @@ const email = "ziontcog@gmail.com";
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12 sm:py-20" style={{ maxWidth: "48rem" }}>
-      <header className="mb-10 border-b border-border pb-8">
-        <p className="text-sm uppercase tracking-widest text-accent">Zion · The City of God</p>
-        <h1 className="mt-4 font-display text-4xl text-primary">Privacy policy</h1>
-        <p className="mt-4 text-sm text-secondary">Zion TCOG · Last updated 12 November 2026</p>
-      </header>
-      <article className="space-y-8 text-base leading-7 text-secondary [&_h2]:mb-3 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:text-primary [&_a]:text-accent [&_a]:underline [&_ul]:list-disc [&_ul]:space-y-3 [&_ul]:pl-6">
+    <main className="center-screen privacy" style={{ placeItems: "start center", padding: "48px 16px" }}>
+      <article className="card" style={{ width: "100%", maxWidth: 760, padding: "32px clamp(20px, 5vw, 44px)", lineHeight: 1.7 }}>
+        <header className="page-head" style={{ display: "block", borderBottom: "1px solid var(--line)", paddingBottom: 20, marginBottom: 24 }}>
+          <p className="eyebrow">Zion · The City of God</p>
+          <h1>Privacy policy</h1>
+          <p className="muted small">Zion TCOG · Last updated 12 November 2026</p>
+        </header>
+        <style>{`.privacy a { color: var(--sand); } .privacy li { margin-bottom: 10px; }`}</style>
         <section>
           <h2>Who we are</h2>
           <p>Zion TCOG is the church app of Zion, The City of God. This policy explains how we handle information when you use our mobile app and its supporting website and services. For privacy questions, contact <a href={`mailto:${email}`}>{email}</a>.</p>
@@ -41,7 +42,7 @@ export default function PrivacyPage() {
         <section>
           <h2>Service providers and sharing</h2>
           <p>We use Google Firebase for authentication and database storage, and Vercel to host the website and trivia-scoring service. These providers process information to operate their services, and processing may occur outside your country. See <a href="https://policies.google.com/privacy">Google’s privacy policy</a> and <a href="https://vercel.com/legal/privacy-policy">Vercel’s privacy policy</a>. Authorized church administrators can manage app content and access information needed to operate the service.</p>
-          <p className="mt-3">We do not sell your personal information. Leaderboard information is visible to signed-in members as described above. We may disclose information when necessary to comply with law, protect people, or address fraud and security incidents.</p>
+          <p>We do not sell your personal information. Leaderboard information is visible to signed-in members as described above. We may disclose information when necessary to comply with law, protect people, or address fraud and security incidents.</p>
         </section>
         <section>
           <h2>External links and giving</h2>
@@ -50,9 +51,9 @@ export default function PrivacyPage() {
         <section id="delete-account">
           <h2>Retention and deletion requests</h2>
           <p>Online account information and stored trivia records currently remain stored until removed in response to a deletion request; automatic deletion after 14 days is not currently enabled. Local information remains on your device until you clear the app’s storage or uninstall it; device backup settings may affect retained copies. Signing out or uninstalling the app does not delete your online account or trivia records.</p>
-          <p className="mt-3">You can delete your account at any time in the app: open your Profile and tap “Delete account.” This immediately deletes your authentication account, trivia attempts, saved results and leaderboard entries, and clears your data on that device.</p>
-          <p className="mt-3">If you no longer have the app, you can request deletion of your Zion TCOG account and associated data by emailing <a href={`mailto:${email}?subject=Zion%20TCOG%20account%20deletion`}>{email}</a> from your registered email address with the subject “Zion TCOG account deletion.” You can also request deletion of particular data without closing your account. Please do not send your password. We may ask you to verify account ownership before acting on a request.</p>
-          <p className="mt-3">A verified account-deletion request covers your authentication account, profile information held online, trivia attempts, saved results, and leaderboard entries. Limited records may need to be retained for legal or security purposes; we will explain any applicable exception when responding. Service-provider backups may remain for the provider’s backup-retention period.</p>
+          <p>You can delete your account at any time in the app: open your Profile and tap “Delete account.” This immediately deletes your authentication account, trivia attempts, saved results and leaderboard entries, and clears your data on that device.</p>
+          <p>If you no longer have the app, you can request deletion of your Zion TCOG account and associated data by emailing <a href={`mailto:${email}?subject=Zion%20TCOG%20account%20deletion`}>{email}</a> from your registered email address with the subject “Zion TCOG account deletion.” You can also request deletion of particular data without closing your account. Please do not send your password. We may ask you to verify account ownership before acting on a request.</p>
+          <p>A verified account-deletion request covers your authentication account, profile information held online, trivia attempts, saved results, and leaderboard entries. Limited records may need to be retained for legal or security purposes; we will explain any applicable exception when responding. Service-provider backups may remain for the provider’s backup-retention period.</p>
         </section>
         <section>
           <h2>Security</h2>

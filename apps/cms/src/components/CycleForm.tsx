@@ -37,36 +37,38 @@ export function CycleForm({ id, initial, status }: { id: string | null; initial:
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <label className="block text-sm">
-        Title
-        <input className="input mt-1" value={values.title} placeholder="e.g. November 2026" onChange={(e) => setValues({ ...values, title: e.target.value })} />
-      </label>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm">
-          Starts
-          <input
-            className="input mt-1"
-            type="datetime-local"
-            value={values.startAt}
-            disabled={started}
-            onChange={(e) => setValues({ ...values, startAt: e.target.value })}
-          />
-          {started && <span className="mt-1 block text-xs text-muted">Locked: the cycle has started.</span>}
+    <form onSubmit={submit}>
+      <div className="card form">
+        <label className="field">
+          <span className="field-label">Title</span>
+          <input value={values.title} placeholder="e.g. November 2026" onChange={(e) => setValues({ ...values, title: e.target.value })} />
         </label>
-        <label className="block text-sm">
-          Ends
-          <input className="input mt-1" type="datetime-local" value={values.endAt} onChange={(e) => setValues({ ...values, endAt: e.target.value })} />
-        </label>
+        <div className="grid2">
+          <label className="field">
+            <span className="field-label">Starts</span>
+            <input
+              type="datetime-local"
+              value={values.startAt}
+              disabled={started}
+              onChange={(e) => setValues({ ...values, startAt: e.target.value })}
+            />
+            {started && <span className="help">Locked: the cycle has started.</span>}
+          </label>
+          <label className="field">
+            <span className="field-label">Ends</span>
+            <input type="datetime-local" value={values.endAt} onChange={(e) => setValues({ ...values, endAt: e.target.value })} />
+          </label>
+        </div>
+        <p className="muted small" style={{ margin: 0 }}>Times are Lagos time (WAT, UTC+1). Points count from start up to, but not including, the end. Cycles can&apos;t overlap.</p>
       </div>
-      <p className="text-xs text-muted">Times are Lagos time (WAT, UTC+1). Points count from start up to, but not including, the end. Cycles can&apos;t overlap.</p>
-      {message && <p className="text-sm text-secondary" role="status">{message}</p>}
-      <div className="flex flex-wrap gap-2">
-        <button className="btn" disabled={pending}>{pending ? "Saving…" : "Save"}</button>
+      {message && <p className="notice" role="status" style={{ marginTop: 14 }}>{message}</p>}
+      <div className="actions">
+        <button className="btn gold" disabled={pending}>{pending ? "Saving…" : "Save"}</button>
+        <span className="spacer" />
         {id && status === "Active" && (
           <button
             type="button"
-            className="btn-secondary"
+            className="btn danger"
             disabled={pending}
             onClick={() => {
               if (confirm("End this cycle now? No more points will count towards it.")) run(() => endCycleNow(id));
@@ -78,7 +80,7 @@ export function CycleForm({ id, initial, status }: { id: string | null; initial:
         {id && status === "Upcoming" && (
           <button
             type="button"
-            className="btn-secondary"
+            className="btn danger"
             disabled={pending}
             onClick={() => {
               if (confirm("Delete this upcoming cycle?")) run(() => deleteCycle(id), () => router.replace("/leaderboard"));

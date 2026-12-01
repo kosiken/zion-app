@@ -1,8 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { adminAuth } from "@/lib/firebase-admin";
-import { claimInvite } from "@/lib/editors";
-import { roleFromClaims } from "@/lib/roles";
-import { SESSION_COOKIE, SESSION_MAX_AGE_MS } from "@/lib/session";
+import { isAdminEmail, SESSION_COOKIE, SESSION_MAX_AGE_MS } from "@/lib/session";
 
 const RECENT_SIGN_IN_SECONDS = 5 * 60;
 
@@ -18,6 +16,7 @@ const cookieOptions = {
   path: "/",
 };
 
+/** Exchanges a fresh Firebase ID token for a session cookie, if the email is on the `admins` list. */
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "Bad origin." }, { status: 403 });
   let idToken: unknown;
@@ -33,17 +32,8 @@ export async function POST(request: NextRequest) {
     if (Date.now() / 1000 - decoded.auth_time > RECENT_SIGN_IN_SECONDS) {
       return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
     }
-    if (decoded.firebase.sign_in_provider !== "google.com" || decoded.email_verified !== true || !decoded.email) {
-      return NextResponse.json({ error: "Sign in with a verified Google account." }, { status: 403 });
-    }
-    if (!roleFromClaims(decoded)) {
-      // First sign-in of an invited user: grant the role, then the client refreshes its token and posts again.
-      const granted = await claimInvite(decoded.uid, decoded.email);
-      if (granted) return NextResponse.json({ error: "refresh_token" }, { status: 409 });
-      return NextResponse.json(
-        { error: "not_invited", message: `This account does not have CMS access. Ask an owner to invite ${decoded.email}.` },
-        { status: 403 },
-      );
+    if (!decoded.email || !(await isAdminEmail(decoded.email))) {
+      return NextResponse.json({ error: "not_admin" }, { status: 403 });
     }
     const session = await adminAuth().createSessionCookie(idToken, { expiresIn: SESSION_MAX_AGE_MS });
     const response = NextResponse.json({ ok: true });
