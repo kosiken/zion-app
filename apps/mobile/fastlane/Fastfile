@@ -11,9 +11,15 @@ ENV["FASTLANE_SKIP_DOCS"] ||= "1"
 
 APP_ID = "org.ziontcog.app"
 
+# Fastlane runs lanes from inside fastlane/, so resolve relative paths against
+# the directory the command was started in.
+def from_cwd(path)
+  File.expand_path(path, ENV["PWD"] || Dir.pwd)
+end
+
 def require_file!(path, what)
   UI.user_error!("Pass #{what}, e.g. #{what}:path/to/file") if path.to_s.empty?
-  full = File.expand_path(path, Dir.pwd)
+  full = from_cwd(path)
   UI.user_error!("#{what} not found: #{full}") unless File.exist?(full)
   full
 end
@@ -32,7 +38,7 @@ platform :ios do
     api_key = app_store_connect_api_key(
       key_id: ENV["ASC_KEY_ID"],
       issuer_id: ENV["ASC_ISSUER_ID"],
-      key_filepath: File.expand_path(ENV["ASC_KEY_PATH"], Dir.pwd),
+      key_filepath: from_cwd(ENV["ASC_KEY_PATH"]),
     )
 
     upload_to_testflight(
@@ -52,7 +58,7 @@ platform :android do
     require_env!("PLAY_JSON_KEY_PATH")
 
     upload_to_play_store(
-      json_key: File.expand_path(ENV["PLAY_JSON_KEY_PATH"], Dir.pwd),
+      json_key: from_cwd(ENV["PLAY_JSON_KEY_PATH"]),
       package_name: APP_ID,
       aab: aab,
       track: options[:track] || "internal",
