@@ -93,7 +93,7 @@ module.exports = () => {
   return {
     name: "Zion TCOG",
     slug: "zion-tcog",
-    owner: "ziontcog",
+    owner: "zion_tcog",
     version, // from package.json
     // Store build numbers are managed by EAS (eas.json → appVersionSource: remote).
     orientation: "portrait",
@@ -115,8 +115,8 @@ module.exports = () => {
     },
     extra: {
       eas: {
-        // Expo project "zion-tcog" owned by the ziontcog Expo account.
-        projectId: "39e38140-ffce-4ef3-a836-92093083700c",
+        // Expo project "zion-tcog" owned by the zion_tcog Expo account.
+        projectId: "215672e7-ccbe-427e-a434-141dc60178ed",
       },
       // Surfaced to the app so it can show a friendly "Firebase not configured"
       // state instead of crashing when credentials are missing in a given build.
