@@ -1,5 +1,5 @@
 import "../global.css";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { Stack, useRouter, useSegments, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
@@ -22,6 +22,7 @@ import { ThemeProvider, useTheme } from "../src/lib/ThemeContext";
 import { applyCachedSettings, loadContent } from "../src/lib/content";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+const SPLASH_MAX_MS = 10_000;
 
 const ROUTE = {
   "firebase-setup": "/firebase-setup",
@@ -97,14 +98,22 @@ function RootNavigator() {
     }
   }, [ready, status, segments, router]);
 
-  const onLayout = useCallback(async () => {
-    if (ready) await SplashScreen.hideAsync().catch(() => {});
+  // Hide the splash once we know where to go. (Not from onLayout: that fires once,
+  // usually before the session is ready, which left the splash up forever.)
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
+
+  // Safety net: never hold the splash longer than this, even if something hangs.
+  useEffect(() => {
+    const t = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), SPLASH_MAX_MS);
+    return () => clearTimeout(t);
+  }, []);
 
   if (!fontsLoaded || !themeReady) return null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.pine }} onLayout={onLayout}>
+    <View style={{ flex: 1, backgroundColor: colors.pine }}>
       <StatusBar style={mode === "light" ? "dark" : "light"} />
       <Stack
         key={mode}

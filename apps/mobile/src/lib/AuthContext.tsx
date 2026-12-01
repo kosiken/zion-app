@@ -46,6 +46,18 @@ const AuthContext = createContext<AuthContextValue>({
   signOut: async () => {},
 });
 
+const PROFILE_TIMEOUT_MS = 8_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("timeout")), ms);
+    promise.then(
+      (v) => { clearTimeout(t); resolve(v); },
+      (e) => { clearTimeout(t); reject(e); },
+    );
+  });
+}
+
 // Development builds without Firebase credentials run on-device only (preview mode).
 const PREVIEW = !isFirebaseConfigured() && __DEV__;
 
@@ -80,7 +92,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         done = !!(await getJSON<boolean>(KEYS.onboarded, false));
       } else if (dataUser) {
         try {
-          done = (await syncProfileOnAuth(dataUser)).onboarded;
+          // Don't let a slow or offline Firestore read hold the app on the splash.
+          done = (await withTimeout(syncProfileOnAuth(dataUser), PROFILE_TIMEOUT_MS)).onboarded;
           syncJournal().catch(() => {});
           registerPushToken().catch(() => {});
         } catch {
