@@ -5,8 +5,8 @@
 //   NODE_PATH=<dir with playwright>/node_modules node screenshots/capture.cjs
 //   (or `npm run screenshots`, with playwright resolvable)
 //
-// Writes ../../store-assets/screenshots-<version>/{iphone,ipad}/NN-name.png at Apple's
-// current required sizes. Never deploy a build made with EXPO_PUBLIC_ZION_SCREENSHOTS.
+// Writes ../../store-assets/screenshots-<version>/{iphone,ipad,play-phone}/NN-name.png at the
+// stores' required sizes. Never deploy a build made with EXPO_PUBLIC_ZION_SCREENSHOTS.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -16,11 +16,14 @@ const { version } = require("../package.json");
 const DIST = path.join(__dirname, "..", process.env.DIST || "dist-screenshots");
 const OUT = process.env.OUT || path.join(__dirname, "..", "..", "..", "store-assets", `screenshots-${version}`);
 
-// App Store Connect slots (points × scale = required pixels).
-const DEVICES = [
-  { name: "iphone", width: 440, height: 956, scale: 3 }, // iPhone 6.9": 1320 × 2868
-  { name: "ipad", width: 1032, height: 1376, scale: 2 }, // iPad 13": 2064 × 2752
+// Store slots (points × scale = pixels). DEVICES=iphone,play-phone limits the run.
+const ALL_DEVICES = [
+  { name: "iphone", width: 393, height: 852, scale: 3 }, // App Store iPhone 6.3": 1179 × 2556
+  { name: "ipad", width: 1032, height: 1376, scale: 2 }, // App Store iPad 13": 2064 × 2752
+  { name: "play-phone", width: 360, height: 640, scale: 3 }, // Google Play phone, 9:16: 1080 × 1920
 ];
+const only = (process.env.DEVICES || "").split(",").map((d) => d.trim()).filter(Boolean);
+const DEVICES = only.length ? ALL_DEVICES.filter((d) => only.includes(d.name)) : ALL_DEVICES;
 
 // [file name, route]
 const SHOTS = [
