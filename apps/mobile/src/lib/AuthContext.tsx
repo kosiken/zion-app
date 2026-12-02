@@ -14,6 +14,7 @@ import { observeAuth, isFirebaseConfigured, signOut as authSignOut } from "./aut
 import type { FirebaseUser } from "./firebase";
 import { completeOnboarding as saveOnboarding, syncProfileOnAuth, type CompleteOnboardingInput } from "./profile";
 import { useCleanup } from "./useCleanup";
+import { screenshotMode } from "./screenshots";
 import { getJSON, KEYS } from "./storage";
 import { syncJournal } from "./journal";
 import { registerPushToken } from "./community";
@@ -59,7 +60,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 // Development builds without Firebase credentials run on-device only (preview mode).
-const PREVIEW = !isFirebaseConfigured() && __DEV__;
+const PREVIEW = (!isFirebaseConfigured() && __DEV__) || screenshotMode;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const configured = isFirebaseConfigured();

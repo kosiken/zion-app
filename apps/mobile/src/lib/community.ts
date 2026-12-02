@@ -6,6 +6,7 @@
 // signed-in members only (firestore.rules). Push fan-out, throttling and the
 // daily nudges run server-side in functions/ — the app only records events.
 import * as Notifications from "expo-notifications";
+import { screenshotMode } from "./screenshots";
 import * as Device from "expo-device";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
@@ -83,14 +84,14 @@ export const REACTIONS: Record<ActivityType, Reaction> = {
 };
 // Development preview only (no Firebase in the web preview): clearly-labelled
 // sample rows so the design can be reviewed. Empty in a release build.
-export const PREVIEW_FEED: FeedRow[] = __DEV__
+export const PREVIEW_FEED: FeedRow[] = __DEV__ || screenshotMode
   ? [
-      { id: "p1", uid: "u1", name: "Tolu", type: "all_three", day: "", amens: 6, at: new Date(Date.now() - 4 * 60000) },
-      { id: "p2", uid: "u2", name: "Femi", type: "streak", detail: "7", amens: 11, at: new Date(Date.now() - 22 * 60000) },
-      { id: "p3", uid: "u3", name: "Grace", type: "study", detail: "John 15:1–11", amens: 2, at: new Date(Date.now() - 50 * 60000) },
-      { id: "p4", uid: "u4", name: "Seun", type: "joined", amens: 9, at: new Date(Date.now() - 2 * 3600000) },
-      { id: "p5", uid: "u5", name: "Ada", type: "devotional", amens: 1, at: new Date(Date.now() - 3 * 3600000) },
-      { id: "p6", uid: "u6", name: "Kunle", type: "prayer", detail: "live", amens: 3, at: new Date(Date.now() - 5 * 3600000) },
+      { day: todayKey(), id: "p1", uid: "u1", name: "Tolu", type: "all_three", amens: 6, at: new Date(Date.now() - 4 * 60000) },
+      { day: todayKey(), id: "p2", uid: "u2", name: "Femi", type: "streak", detail: "7", amens: 11, at: new Date(Date.now() - 22 * 60000) },
+      { day: todayKey(), id: "p3", uid: "u3", name: "Grace", type: "study", detail: "John 15:1–11", amens: 2, at: new Date(Date.now() - 50 * 60000) },
+      { day: todayKey(), id: "p4", uid: "u4", name: "Seun", type: "joined", amens: 9, at: new Date(Date.now() - 2 * 3600000) },
+      { day: todayKey(), id: "p5", uid: "u5", name: "Ada", type: "devotional", amens: 1, at: new Date(Date.now() - 3 * 3600000) },
+      { day: todayKey(), id: "p6", uid: "u6", name: "Kunle", type: "prayer", detail: "live", amens: 3, at: new Date(Date.now() - 5 * 3600000) },
     ]
   : [];
 export const reactionFor = (type: ActivityType | string): Reaction => REACTIONS[type as ActivityType] || REACTIONS.devotional;

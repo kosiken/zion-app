@@ -19,6 +19,8 @@ const config = {
 };
 
 export function isFirebaseConfigured(): boolean {
+  // Store-screenshot builds run without Firebase (see screenshots.ts).
+  if (process.env.EXPO_PUBLIC_ZION_SCREENSHOTS === "1") return false;
   return Object.values(config).every(Boolean);
 }
 

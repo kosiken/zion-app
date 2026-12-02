@@ -35,3 +35,6 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots
 fastlane/test_output
+
+# Screenshot-mode web export (never deploy)
+dist-screenshots/

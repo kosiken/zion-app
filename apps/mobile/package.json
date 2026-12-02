@@ -10,7 +10,9 @@
     "emulators": "JAVA_HOME=$HOME/.local/jdk/jdk-21.0.13.1+2-jre/Contents/Home PATH=$JAVA_HOME/bin:$PATH firebase emulators:start --project demo-zion",
     "seed:emulator": "node scripts/seed-emulator.mjs",
     "typecheck": "tsc --noEmit",
-    "export": "expo export --platform android"
+    "export": "expo export --platform android",
+    "web:build": "expo export --platform web",
+    "screenshots": "EXPO_PUBLIC_ZION_SCREENSHOTS=1 expo export --platform web --output-dir dist-screenshots && node screenshots/capture.cjs"
   },
   "dependencies": {
     "@expo-google-fonts/fraunces": "^0.4.1",

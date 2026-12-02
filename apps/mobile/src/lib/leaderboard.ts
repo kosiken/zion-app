@@ -22,6 +22,7 @@ import { monthKey, summary } from "./streaks";
 import { LEADERBOARD } from "../config";
 import type { Firestore, FirestoreModule } from "./firebase";
 import type { LocalProfile } from "./profile";
+import { demoLeaderboard, screenshotMode } from "./screenshots";
 import type { LeaderboardRow } from "@zion/models";
 
 export type { LeaderboardRow };
@@ -126,6 +127,9 @@ export async function getLeaderboard({ period = "month" }: { period?: Leaderboar
     unverified: true,
   };
 
+  if (screenshotMode) {
+    return { ...base, rows: demoLeaderboard(), myRank: 3, state: "ok" };
+  }
   if (!isFirebaseConfigured()) {
     return { ...base, shared: false, rows: [{ ...me, rank: 1 }], myRank: 1, state: "unconfigured" };
   }
