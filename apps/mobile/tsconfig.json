@@ -1,21 +1,24 @@
 {
+  "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
     "module": "ESNext",
+    "resolveJsonModule": true,
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "~/*": [
-        "./*"
+      "@zion/models": [
+        "./src/models.ts"
       ]
     }
   },
-  "extends": "expo/tsconfig.base",
   "include": [
-    "**/*.d.ts",
     "**/*.ts",
     "**/*.tsx",
+    "**/*.d.ts",
     "uniwind-types.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "scripts",
+    "dist"
   ]
 }

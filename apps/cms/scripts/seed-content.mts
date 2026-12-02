@@ -1,12 +1,10 @@
 /**
- * Copies the mobile app's bundled content (apps/mobile/src/data/seed.ts) and the starter
- * trivia bank into Firestore.
+ * Copies the starter trivia bank (sets and questions) into Firestore.
  *
  *   npm run seed --workspace @zion/cms
  *
- * Docs get stable IDs (seed-devotional-001, starter-001, …) and are only created, never
- * overwritten, so rerunning is safe and keeps CMS edits. Content the app already shows is
- * published; trivia arrives as drafts, matching "Import starter bank".
+ * Docs get stable IDs (starter-001, …) and are only created, never overwritten, so rerunning
+ * is safe and keeps CMS edits. Trivia arrives as drafts, matching "Import starter bank".
  *
  * Trivia sets: creates trivia-1..trivia-4 (unpublished) if missing, and gives existing
  * starter-NNN questions that lack a setId their starter set (001-010 → trivia-1, 011-020 →
@@ -16,7 +14,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { cert, initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore, type DocumentData } from "firebase-admin/firestore";
-import { seedDevotionals, seedSermons, seedUpdates, seedVerses } from "../../mobile/src/data/seed.ts";
 
 const envFile = new URL("../.env.local", import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -42,8 +39,6 @@ interface SeedTrivia {
 const trivia: SeedTrivia[] = JSON.parse(
   readFileSync(new URL("../src/data/trivia-seed.json", import.meta.url), "utf8"),
 );
-
-const pad = (n: number) => String(n + 1).padStart(3, "0");
 
 async function seed(collection: string, docs: { id: string; data: DocumentData }[], published: boolean) {
   const refs = docs.map(({ id }) => db.collection(collection).doc(id));
@@ -106,10 +101,6 @@ async function backfillSetIds(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  await seed("devotionals", seedDevotionals.map((data, i) => ({ id: `seed-devotional-${pad(i)}`, data: { ...data } })), true);
-  await seed("verses", seedVerses.map((data, i) => ({ id: `seed-verse-${pad(i)}`, data: { ...data } })), true);
-  await seed("updates", seedUpdates.map((data, i) => ({ id: `seed-update-${pad(i)}`, data: { ...data } })), true);
-  await seed("sermons", seedSermons.map((data, i) => ({ id: `seed-sermon-${pad(i)}`, data: { ...data } })), true);
   await seed("triviaSets", starterSets, false);
   await backfillRetryable();
   await backfillSetIds();

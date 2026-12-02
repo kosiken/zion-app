@@ -1,7 +1,7 @@
 import "server-only";
 import type { Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "./firebase-admin";
-import { contentTypes, emptyValues, type FormValues, type GenericTypeKey, type TypeKey } from "./content";
+import { contentTypes, emptyValues, type FormValues, type TypeKey } from "./content";
 
 export interface Row {
   id: string;
@@ -96,22 +96,6 @@ export async function questionSetId(id: string): Promise<string | null> {
   const snap = await adminDb().collection("triviaQuestions").doc(id).get();
   const setId = snap.exists ? snap.get("setId") : null;
   return typeof setId === "string" ? setId : null;
-}
-
-export async function listRows(type: GenericTypeKey): Promise<Row[]> {
-  const def = contentTypes[type];
-  const snap = await adminDb().collection(def.collection).get();
-  return snap.docs
-    .map((d): Row => ({
-      id: d.id,
-      title: String(d.get(def.titleField) ?? ""),
-      subtitle: String(d.get(def.subtitleField) ?? ""),
-      published: d.get("published") === true,
-      updatedAt: toIso(d.get("updatedAt")),
-    }))
-    .sort((a, b) =>
-      type === "verses" ? a.title.localeCompare(b.title) : b.subtitle.localeCompare(a.subtitle) || a.title.localeCompare(b.title),
-    );
 }
 
 /** Loads a doc as form values, keeping only known fields. Returns null if missing. */

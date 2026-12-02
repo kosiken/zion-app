@@ -18,43 +18,46 @@ export function SetQuestions({ setId, rows }: { setId: string; rows: Row[] }) {
     });
 
   return (
-    <section className="rounded-card border border-border bg-surface p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-title-sm text-primary">Questions</h2>
-        <Link href={`/trivia/${setId}/questions/new`} className="btn">Add question</Link>
-      </div>
-      <p className="mb-2 text-sm text-secondary">
-        {rows.length} total · {rows.filter((r) => r.published).length} published
-      </p>
-      {message && <p className="mb-2 text-sm text-secondary" role="status">{message}</p>}
-      <ul className="divide-y divide-border">
-        {rows.map((r) => (
-          <li key={r.id} className="flex items-center justify-between gap-3 py-2">
-            <Link href={`/trivia/${setId}/questions/${r.id}`} className="min-w-0 flex-1 hover:underline">
-              <span className="block truncate text-sm font-medium">{r.title || "(untitled)"}</span>
-              <span className="block text-xs text-muted">{r.subtitle}</span>
-            </Link>
-            <span className="hidden shrink-0 text-xs capitalize text-secondary sm:block">{r.column}</span>
-            <span className={`rounded-pill px-2 py-0.5 font-medium text-xs ${r.published ? "border border-success/40 bg-success/15 text-success" : "border border-border bg-surface-raised text-secondary"}`}>
-              {r.published ? "Published" : "Draft"}
-            </span>
-            <button className="btn-secondary text-xs" disabled={pending} onClick={() => run(() => setPublished("trivia", r.id, !r.published))}>
-              {r.published ? "Unpublish" : "Publish"}
-            </button>
-            <Link href={`/trivia/${setId}/questions/${r.id}`} className="btn-secondary text-xs">Edit</Link>
-            <button
-              className="btn-secondary text-xs"
-              disabled={pending}
-              onClick={() => {
-                if (confirm("Delete this question? This can't be undone.")) run(() => deleteQuestion(r.id));
-              }}
-            >
-              Remove
-            </button>
-          </li>
-        ))}
-        {rows.length === 0 && <li className="py-6 text-center text-sm text-muted">No questions in this set yet.</li>}
-      </ul>
+    <section style={{ marginTop: 28 }}>
+      <header className="page-head">
+        <div>
+          <h2>Questions</h2>
+          <p className="muted">
+            {rows.length} total · {rows.filter((r) => r.published).length} published
+          </p>
+        </div>
+        <Link href={`/trivia/${setId}/questions/new`} className="btn gold">+ Add question</Link>
+      </header>
+      {message && <p className="notice" role="status" style={{ marginBottom: 14 }}>{message}</p>}
+      {rows.length === 0 ? (
+        <div className="card empty">No questions in this set yet.</div>
+      ) : (
+        <div className="rows">
+          {rows.map((r) => (
+            <div key={r.id} className="row static">
+              <Link href={`/trivia/${setId}/questions/${r.id}`} className="row-main" style={{ color: "inherit", textDecoration: "none" }}>
+                <div className="row-title">{r.title || "(untitled)"}</div>
+                <div className="muted small">{r.subtitle}</div>
+              </Link>
+              <span className="muted small" style={{ textTransform: "capitalize" }}>{r.column}</span>
+              <span className={`pill ${r.published ? "live" : ""}`}>{r.published ? "Published" : "Draft"}</span>
+              <button className="btn" disabled={pending} onClick={() => run(() => setPublished("trivia", r.id, !r.published))}>
+                {r.published ? "Unpublish" : "Publish"}
+              </button>
+              <Link href={`/trivia/${setId}/questions/${r.id}`} className="btn">Edit</Link>
+              <button
+                className="btn danger"
+                disabled={pending}
+                onClick={() => {
+                  if (confirm("Delete this question? This can't be undone.")) run(() => deleteQuestion(r.id));
+                }}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

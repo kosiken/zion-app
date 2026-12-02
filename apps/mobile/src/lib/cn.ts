@@ -1,6 +1,7 @@
 import clsx, { type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
-export function cn(...values: ClassValue[]): string {
-  return twMerge(clsx(values));
+// Merge Tailwind/Uniwind class strings, resolving conflicts (last wins).
+export function cn(...inputs: ClassValue[]): string {
+  return twMerge(clsx(inputs));
 }

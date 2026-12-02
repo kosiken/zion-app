@@ -1,0 +1,20 @@
+# Files EAS Build should NOT upload. Unlike .gitignore, this INCLUDES the
+# Firebase credential files (google-services.json / GoogleService-Info.plist),
+# which the native build needs but which are kept out of git.
+node_modules/
+.expo/
+dist*/
+web-build/
+admin/
+functions/
+_from-claude-chat/
+scripts/
+.firebase/
+.claude/
+*.log
+.env.emulator
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision

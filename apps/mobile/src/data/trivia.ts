@@ -1,12 +1,8 @@
 // Bible trivia question bank. Each: { q, options[4], answer (index), ref }
 // Grouped loosely by difficulty; the game samples across them.
-import type { TriviaQuestion, TriviaSet } from "../types";
+import type { TriviaItem } from "../types";
 
-// Built-in set used when Firestore is unavailable or has no published sets.
-export const BUNDLED_SET_ID = "bundled";
-export const bundledSet: TriviaSet = { id: BUNDLED_SET_ID, title: "Quick play", order: 0, retryable: true };
-
-export const trivia: TriviaQuestion[] = [
+export const trivia: TriviaItem[] = [
   { q: "Who built the ark?", options: ["Moses", "Noah", "Abraham", "David"], answer: 1, ref: "Genesis 6" },
   { q: "How many days and nights did it rain during the flood?", options: ["7", "12", "40", "100"], answer: 2, ref: "Genesis 7:12" },
   { q: "Who was thrown into the lions' den?", options: ["Daniel", "Elijah", "Jonah", "Paul"], answer: 0, ref: "Daniel 6" },
