@@ -14,3 +14,4 @@ store-assets
 **/google-services.json
 **/GoogleService-Info.plist
 apps/mobile/test-zion-*.json
+**/*.p8

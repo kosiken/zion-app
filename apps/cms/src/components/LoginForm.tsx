@@ -1,97 +1,119 @@
 "use client";
-import { useState } from "react";
-import { GoogleAuthProvider, signInWithPopup, signOut, type User } from "firebase/auth";
+// Sign-in screens from the original Zion Admin: email + password, forgot password, and "not an admin yet".
+import { useEffect, useState } from "react";
 import { FirebaseError } from "firebase/app";
-import { clientAuth, clientConfigured } from "@/lib/firebase-client";
+import type { User } from "firebase/auth";
+import { Brand } from "@/components/Brand";
+import { auth, clientConfigured, createSession, logOut, resetPassword, signIn } from "@/lib/firebase-client";
 
-type SessionResult = { ok: true } | { ok: false; error: string; message?: string };
+export function LoginForm({ denied }: { denied: boolean }) {
+  const [notAdmin, setNotAdmin] = useState<string | null>(null);
 
-/** Posts the ID token to create the session cookie. */
-async function createSession(user: User, forceRefresh: boolean): Promise<SessionResult> {
-  const idToken = await user.getIdToken(forceRefresh);
-  const res = await fetch("/api/session", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ idToken }),
-  });
-  if (res.ok) return { ok: true };
-  const body = (await res.json().catch(() => ({}))) as { error?: unknown; message?: unknown };
-  return {
-    ok: false,
-    error: typeof body.error === "string" ? body.error : "Sign-in failed.",
-    message: typeof body.message === "string" ? body.message : undefined,
-  };
+  // Arriving with ?denied=1 means the session is valid but the email was removed from `admins`.
+  useEffect(() => {
+    if (!denied || !clientConfigured) return;
+    const unsub = auth().onAuthStateChanged((u) => {
+      if (u) setNotAdmin(u.email ?? "");
+    });
+    return unsub;
+  }, [denied]);
+
+  if (!clientConfigured) return <NotConfigured />;
+  if (notAdmin !== null) return <NotAdmin email={notAdmin} />;
+  return <SignIn onNotAdmin={setNotAdmin} />;
 }
 
-function popupError(error: unknown): string {
-  if (error instanceof FirebaseError) {
-    switch (error.code) {
-      case "auth/popup-closed-by-user":
-      case "auth/cancelled-popup-request":
-        return "Sign-in was cancelled.";
-      case "auth/popup-blocked":
-        return "Your browser blocked the sign-in popup. Allow popups for this site and try again.";
-      case "auth/unauthorized-domain":
-        return "This domain is not authorised for sign-in. Add it under Firebase Authentication → Settings → Authorized domains.";
-      case "auth/operation-not-allowed":
-        return "Google sign-in is not enabled in Firebase Authentication.";
-      case "auth/network-request-failed":
-        return "Network error. Check your connection and try again.";
-    }
+async function enter(user: User): Promise<"ok" | "not_admin" | "error"> {
+  const res = await createSession(user);
+  if (res.ok) {
+    window.location.assign("/");
+    return "ok";
   }
-  return "Sign-in failed. Try again.";
+  return res.error === "not_admin" ? "not_admin" : "error";
 }
 
-export function LoginForm() {
+function SignIn({ onNotAdmin }: { onNotAdmin: (email: string) => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [msg, setMsg] = useState("");
 
-  if (!clientConfigured) {
-    return <p className="text-sm text-danger">Set the NEXT_PUBLIC_FIREBASE_* values (see .env.example) to enable sign-in.</p>;
-  }
-
-  async function signIn() {
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setBusy(true);
-    setMessage("");
-    const auth = await clientAuth();
+    setMsg("");
     try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      let credential;
-      try {
-        credential = await signInWithPopup(auth, provider);
-      } catch (error) {
-        setMessage(popupError(error));
-        return;
-      }
-      let result = await createSession(credential.user, false);
-      // First sign-in after an invite: the server just set the role claim; a refreshed token carries it.
-      if (!result.ok && result.error === "refresh_token") result = await createSession(credential.user, true);
-      if (result.ok) {
-        await signOut(auth).catch(() => null);
-        window.location.assign("/");
-        return;
-      }
-      setMessage(
-        result.error === "refresh_token"
-          ? "Your access was granted but could not be confirmed. Sign in again."
-          : (result.message ?? (result.error === "not_invited" ? "This account does not have CMS access. Ask an owner to invite you." : result.error)),
+      const { user } = await signIn(email, password);
+      const result = await enter(user);
+      if (result === "not_admin") onNotAdmin(user.email ?? email);
+      if (result === "error") setMsg("Couldn't sign in. Check your connection and try again.");
+      if (result === "ok") return; // navigating away
+    } catch (err) {
+      const code = err instanceof FirebaseError ? err.code : "";
+      setMsg(
+        /invalid-credential|wrong-password|user-not-found/.test(code)
+          ? "That email and password don't match."
+          : "Couldn't sign in. Check your connection and try again.",
       );
-    } catch {
-      setMessage("Sign-in failed. Try again.");
-    } finally {
-      // The client SDK never keeps a session; the httpOnly cookie is the session.
-      await signOut(auth).catch(() => null);
-      setBusy(false);
     }
-  }
+    setBusy(false);
+  };
+
+  const reset = async () => {
+    if (!email) return setMsg("Type your email first, then tap “Forgot password”.");
+    try {
+      await resetPassword(email);
+      setMsg("Password reset email sent — check your inbox.");
+    } catch {
+      setMsg("Couldn't send the reset email. Check the address.");
+    }
+  };
 
   return (
-    <div className="space-y-3">
-      {message && <p className="text-sm text-danger" role="alert">{message}</p>}
-      <button type="button" className="btn w-full" disabled={busy} onClick={signIn}>
-        {busy ? "Signing in…" : "Sign in with Google"}
-      </button>
+    <form className="card auth" onSubmit={submit}>
+      <Brand />
+      <h1>Sign in</h1>
+      <p className="muted">Post devotionals, updates, sermons and events to the Zion app.</p>
+      <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required /></label>
+      <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required /></label>
+      {msg && <p className="notice">{msg}</p>}
+      <button className="btn gold" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+      <button type="button" className="link" onClick={reset}>Forgot password</button>
+    </form>
+  );
+}
+
+function NotAdmin({ email }: { email: string }) {
+  const [checking, setChecking] = useState(false);
+  const recheck = async () => {
+    setChecking(true);
+    const user = auth().currentUser;
+    if (user) await enter(user);
+    setChecking(false);
+  };
+  return (
+    <div className="card auth">
+      <Brand />
+      <h1>Not an admin yet</h1>
+      <p className="muted">
+        <b>{email}</b> is signed in, but it isn&apos;t on the admin list. Ask an existing admin to add this email
+        under <b>Admins</b>, then sign in again.
+      </p>
+      <button className="btn gold" onClick={recheck} disabled={checking}>{checking ? "Checking…" : "Check again"}</button>
+      <button className="btn" onClick={logOut}>Sign out</button>
+    </div>
+  );
+}
+
+function NotConfigured() {
+  return (
+    <div className="card auth">
+      <Brand />
+      <h1>Almost there</h1>
+      <p className="muted">
+        This dashboard isn&apos;t connected to Firebase yet. Copy <code>.env.example</code> to <code>.env.local</code>, fill in the
+        Firebase web config, and restart.
+      </p>
     </div>
   );
 }

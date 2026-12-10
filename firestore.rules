@@ -79,5 +79,28 @@ service cloud.firestore {
       allow get, list: if signedIn() && resource.data.published == true;
       allow write: if false;
     }
+
+    // Roots Academy course (lessons, quizzes, class schedule). Edited only in the CMS (Admin SDK).
+    match /rootsCourses/{id} {
+      allow get, list: if resource.data.published == true;
+      allow write: if false;
+    }
+
+    // A member's own Roots progress.
+    match /users/{uid}/roots/{docId} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Roots certificates: public so the QR /verify page can check them. A member may create only
+    // their own, unconfirmed; confirming or changing one happens in the CMS (Admin SDK).
+    match /certificates/{number} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.confirmed == false
+        && request.resource.data.number == number
+        && request.resource.data.keys().hasOnly(['number', 'name', 'course', 'issuedAt', 'uid', 'confirmed']);
+      allow update, delete: if false;
+    }
   }
 }

@@ -1,95 +1,141 @@
 import { useEffect, useState } from "react";
-import { View, Text, StyleSheet, Pressable, ScrollView, Linking } from "react-native";
+import { View, Text, StyleSheet, Pressable, Linking } from "react-native";
+import { ScrollView } from "../../src/components/core";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as WebBrowser from "expo-web-browser";
-import { colors, radius } from "../../src/theme";
-import { Card, Eyebrow, Pill } from "../../src/components/ui";
-import { CHURCH } from "../../src/config";
-import { loadContent } from "../../src/lib/content";
+import { colors, fonts, radius, accents, themed, onPhoto } from "../../src/theme";
+import PhotoHero, { PHOTOS, GlassButton } from "../../src/components/PhotoHero";
+import { useTheme } from "../../src/lib/ThemeContext";
+import { Card, Eyebrow, Pill, ZionMark } from "../../src/components/ui";
+import { CHURCH, FEATURES } from "../../src/config";
+import { loadContent, upcomingEvents } from "../../src/lib/content";
 import { shortDate } from "../../src/lib/dates";
-import type { IconName, Update } from "../../src/types";
+import type { ComponentProps } from "react";
 
-type Router = ReturnType<typeof useRouter>;
+import type { EventItem, UpdateItem } from "../../src/types";
 
+type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
+type AppRouter = ReturnType<typeof useRouter>;
 interface QuickLink {
   icon: IconName;
+  color: string;
   label: string;
   sub: string;
-  action: (r: Router) => void;
+  action: (r: AppRouter) => void;
 }
-
-interface Social {
+interface SocialLink {
   icon: IconName;
   label: string;
-  url: string;
+  url: string | undefined;
 }
 
-async function open(url: string) {
+async function open(url: string | null | undefined) {
   if (!url) return;
   try { await WebBrowser.openBrowserAsync(url); } catch { Linking.openURL(url); }
 }
 
 const LINKS: QuickLink[] = [
-  { icon: "account-plus", label: "Find a church home", sub: "Plan your first visit", action: (r) => open(CHURCH.genzealRegister) },
-  { icon: "calendar-star", label: "Register for GenZeal", sub: "The Outpouring 2026", action: (r) => open(CHURCH.genzealRegister) },
-  { icon: "hand-heart", label: "Give / Partner", sub: "Sow into the move", action: (r) => r.push("/give") },
-  { icon: "trophy", label: "Leaderboard", sub: "This cycle's trivia standings", action: (r) => r.push("/leaderboard") },
-  { icon: "bell-ring", label: "Reminders", sub: "Prayer, devotion & study", action: (r) => r.push("/reminders") },
-  { icon: "account-circle", label: "My profile", sub: "Name & stats", action: (r) => r.push("/profile") },
+  { icon: "account-plus", color: accents.sky, label: "Find a church home", sub: "Make Zion your home", action: (r: AppRouter) => open(CHURCH.joinLink) },
+  ...(FEATURES.community ? [{ icon: "account-group", color: accents.rose, label: "Your Tribe", sub: "See who's showing up today · wave, hype, celebrate", action: (r: AppRouter) => r.push("/community") } satisfies QuickLink] : []),
+  { icon: "sprout", color: accents.teal, label: "Roots Academy", sub: "Membership class, courses & certificates", action: (r: AppRouter) => r.push("/roots") },
+  { icon: "book-open-page-variant", color: accents.ember, label: "Holy Bible", sub: "Read, compare, highlight & share", action: (r: AppRouter) => r.push("/bible") },
+  { icon: "notebook-outline", color: accents.teal, label: "Journal", sub: "Every word God has spoken to you", action: (r: AppRouter) => r.push("/journal") },
+  { icon: "hand-heart", color: colors.sand, label: "Partner with Zion", sub: "Sow into the move of God", action: (r: AppRouter) => r.push("/give") },
+  { icon: "trophy", color: accents.ember, label: "Top of the Tribe", sub: "This month's leaderboard", action: (r: AppRouter) => r.push("/leaderboard") },
+  { icon: "bell-ring", color: accents.violet, label: "Reminders", sub: "Never miss your time with Him", action: (r: AppRouter) => r.push("/reminders") },
+  { icon: "account-circle", color: accents.sky, label: "My profile", sub: "Photo, name, appearance", action: (r: AppRouter) => r.push("/profile") },
 ];
 
-const SOCIALS: Social[] = [
+// Read at render time so links edited in the dashboard take effect.
+const socials = (): SocialLink[] => [
   { icon: "youtube", label: "YouTube", url: CHURCH.youtube },
   { icon: "spotify", label: "Spotify", url: CHURCH.spotify },
   { icon: "instagram", label: "Instagram", url: CHURCH.instagram },
+  { icon: "web", label: "Website", url: CHURCH.website },
 ];
 
 export default function More() {
   const router = useRouter();
-  const [updates, setUpdates] = useState<Update[]>([]);
+  const { mode, toggle } = useTheme();
+  const [updates, setUpdates] = useState<UpdateItem[]>([]);
+  const [events, setEvents] = useState<EventItem[]>([]);
 
-  useEffect(() => { (async () => { const c = await loadContent(); setUpdates(c.updates || []); })(); }, []);
+  useEffect(() => {
+    (async () => {
+      const c = await loadContent();
+      setUpdates(c.updates || []);
+      setEvents(upcomingEvents(c.events));
+    })();
+  }, []);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.pine }}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={["#1A2C21", colors.pine]} style={styles.hero}>
-          <SafeAreaView edges={["top"]}>
-            <Eyebrow>{CHURCH.tagline}</Eyebrow>
-            <Text className="text-title-lg font-display text-primary mt-md">More of Zion.</Text>
-            <Text className="text-[15px] font-display-italic text-accent mt-lg">"{CHURCH.vision}"</Text>
-          </SafeAreaView>
-        </LinearGradient>
+        <PhotoHero
+          source={PHOTOS.more}
+          tint={["rgba(125,90,140,0.45)", "rgba(7,17,12,0.25)", colors.scrim]}
+          height={360}
+          right={
+            <GlassButton onPress={toggle} label={mode === "light" ? "Switch to dark mode" : "Switch to light mode"}>
+              <MaterialCommunityIcons name={mode === "light" ? "weather-night" : "white-balance-sunny"} size={20} color={onPhoto.text} />
+            </GlassButton>
+          }
+        >
+          <Eyebrow style={{ color: onPhoto.gold }}>{CHURCH.tagline}</Eyebrow>
+          <Text style={styles.heroTitle}>Everything Zion.</Text>
+          <Text style={styles.vision}>“{CHURCH.vision}”</Text>
+        </PhotoHero>
 
         <View style={{ padding: 20 }}>
+          {/* Upcoming events (posted from the dashboard) */}
+          {events.length > 0 && (
+            <>
+              <Eyebrow>On the calendar</Eyebrow>
+              <View style={{ height: 12 }} />
+              {events.map((e) => (
+                <Card key={e.id || e.title} onPress={e.link ? () => open(e.link) : undefined} style={{ marginBottom: 12 }}>
+                  <View style={{ flexDirection: "row", gap: 8, marginBottom: 6 }}>
+                    <Pill tone="sand">{shortDate(e.date)}{e.endDate && e.endDate !== e.date ? ` – ${shortDate(e.endDate)}` : ""}</Pill>
+                    {!!e.time && <Text style={styles.date}>{e.time}</Text>}
+                  </View>
+                  <Text style={styles.updateTitle} numberOfLines={2}>{e.title}</Text>
+                  {!!e.location && <Text style={styles.updateBody} numberOfLines={1}>{e.location}</Text>}
+                  {!!e.description && <Text style={[styles.updateBody, { marginTop: 4 }]} numberOfLines={3}>{e.description}</Text>}
+                  {!!e.link && <Text style={styles.aboutEmail}>{e.linkLabel || "Learn more"} →</Text>}
+                </Card>
+              ))}
+              <View style={{ height: 10 }} />
+            </>
+          )}
+
           {/* Updates feed */}
-          <Eyebrow>Weekly updates</Eyebrow>
+          <Eyebrow>Happening at Zion</Eyebrow>
           <View style={{ height: 12 }} />
           {updates.map((u, i) => (
-            <Card key={u.id ?? i} onPress={() => router.push({ pathname: "/update", params: u.id ? { id: u.id } : { i: String(i) } })} style={{ marginBottom: 12 }}>
+            <Card key={i} onPress={() => router.push({ pathname: "/update", params: { i: String(i), ...(u.id ? { id: u.id } : {}) } })} style={{ marginBottom: 12 }}>
               <View style={{ flexDirection: "row", gap: 8, marginBottom: 6 }}>
                 <Pill tone="sage">{u.category || "News"}</Pill>
-                <Text className="text-micro font-body text-muted self-center">{shortDate(u.date)}</Text>
+                <Text style={styles.date}>{shortDate(u.date)}</Text>
               </View>
-              <Text className="text-title-sm font-display text-primary mb-xs">{u.title}</Text>
-              <Text className="text-body-sm font-body text-secondary" numberOfLines={2}>{u.body}</Text>
+              <Text style={styles.updateTitle} numberOfLines={2}>{u.title}</Text>
+              <Text style={styles.updateBody} numberOfLines={2}>{u.body}</Text>
             </Card>
           ))}
 
           {/* Quick links */}
-          <Eyebrow style={{ marginTop: 10 }}>Quick links</Eyebrow>
+          <Eyebrow style={{ marginTop: 10 }}>Find your way</Eyebrow>
           <View style={{ height: 12 }} />
           {LINKS.map((l) => (
             <Pressable key={l.label} onPress={() => l.action(router)} style={styles.linkRow}>
-              <View style={styles.linkIcon}>
-                <MaterialCommunityIcons name={l.icon} size={20} color={colors.sand} />
+              <View style={[styles.linkIcon, { backgroundColor: (l.color || colors.sand) + "1F" }]}>
+                <MaterialCommunityIcons name={l.icon} size={20} color={l.color || colors.sand} />
               </View>
               <View style={{ flex: 1, marginLeft: 14 }}>
-                <Text className="text-label font-body-medium text-primary">{l.label}</Text>
-                <Text className="text-caption font-body text-secondary mt-xxs">{l.sub}</Text>
+                <Text style={styles.linkLabel}>{l.label}</Text>
+                <Text style={styles.linkSub}>{l.sub}</Text>
               </View>
               <MaterialCommunityIcons name="chevron-right" size={22} color={colors.sageDim} />
             </Pressable>
@@ -97,14 +143,14 @@ export default function More() {
 
           {/* About */}
           <Card style={styles.about}>
-            <Text className="text-title-sm font-display text-primary mb-lg">Zion, The City of God</Text>
-            <Text className="text-body-sm font-body text-secondary text-center">{CHURCH.location}</Text>
-            <Text className="text-body-sm font-body text-secondary text-center">{CHURCH.serviceTime}</Text>
+            <Text style={styles.aboutTitle}>Zion, The City of God</Text>
+            <Text style={styles.aboutText}>{CHURCH.location}</Text>
+            <Text style={styles.aboutText}>{CHURCH.serviceTime}</Text>
             <Pressable onPress={() => Linking.openURL(`mailto:${CHURCH.email}`)}>
-              <Text className="text-body-sm font-body-medium text-accent mt-md">{CHURCH.email}</Text>
+              <Text style={styles.aboutEmail}>{CHURCH.email}</Text>
             </Pressable>
             <View style={styles.socialRow}>
-              {SOCIALS.map((s) => (
+              {socials().filter((x) => x.url).map((s) => (
                 <Pressable key={s.label} onPress={() => open(s.url)} style={styles.social}>
                   <MaterialCommunityIcons name={s.icon} size={22} color={colors.cream} />
                 </Pressable>
@@ -112,18 +158,32 @@ export default function More() {
             </View>
           </Card>
 
-          <Text className="text-[13px] font-display-italic text-muted text-center mt-5xl">Raising perfect men in Christ. ✦</Text>
+          <Pressable onPress={() => open(CHURCH.privacyPolicy)} style={{ alignSelf: "center", marginTop: 18, padding: 6 }}>
+            <Text style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.sageDim, textDecorationLine: "underline" }}>Privacy policy</Text>
+          </Pressable>
+          <Text style={styles.footer}>Raising perfect men in Christ. ✦</Text>
         </View>
       </ScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   hero: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 24, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
+  heroTitle: { fontFamily: fonts.display, fontSize: 30, color: onPhoto.text, marginTop: 8 },
+  vision: { fontFamily: fonts.displayItalic, fontSize: 15, color: onPhoto.gold, marginTop: 10 },
+  date: { fontFamily: fonts.body, fontSize: 11, color: colors.sageDim, alignSelf: "center" },
+  updateTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.cream, marginBottom: 4 },
+  updateBody: { fontFamily: fonts.body, fontSize: 13, color: colors.sage, lineHeight: 19 },
   linkRow: { flexDirection: "row", alignItems: "center", paddingVertical: 14, paddingHorizontal: 14, backgroundColor: colors.card, borderRadius: radius.md, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
   linkIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: "rgba(233,206,159,0.1)", alignItems: "center", justifyContent: "center" },
+  linkLabel: { fontFamily: fonts.bodyMed, fontSize: 15, color: colors.cream },
+  linkSub: { fontFamily: fonts.body, fontSize: 12, color: colors.sage, marginTop: 2 },
   about: { marginTop: 18, alignItems: "center" },
+  aboutTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.cream, marginBottom: 10 },
+  aboutText: { fontFamily: fonts.body, fontSize: 13, color: colors.sage, textAlign: "center", lineHeight: 20 },
+  aboutEmail: { fontFamily: fonts.bodyMed, fontSize: 13, color: colors.sand, marginTop: 8 },
   socialRow: { flexDirection: "row", gap: 14, marginTop: 18 },
   social: { width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(255,255,255,0.05)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line },
-});
+  footer: { fontFamily: fonts.displayItalic, fontSize: 13, color: colors.sageDim, textAlign: "center", marginTop: 24 },
+}));

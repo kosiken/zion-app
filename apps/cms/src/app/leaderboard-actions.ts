@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { adminDb } from "@/lib/firebase-admin";
 import { ID_PATTERN } from "@/lib/content";
 import { cycleSchema, lagosInputToMs } from "@/lib/leaderboard";
-import { requireEditor } from "@/lib/session";
+import { requireAdmin } from "@/lib/session";
 import type { ActionResult } from "./actions";
 
 const cycles = () => adminDb().collection("leaderboardCycles");
@@ -14,7 +14,7 @@ class UserError extends Error {}
 
 async function authorised(): Promise<boolean> {
   try {
-    await requireEditor();
+    await requireAdmin();
     return true;
   } catch {
     return false;

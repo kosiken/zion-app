@@ -1,8 +1,9 @@
-// Bundled starter content — shown offline/signed out until Firestore content (from the CMS) is cached.
+// Bundled starter content — shown until the Zion Admin dashboard has published
+// content (and whenever the phone is offline with nothing cached yet).
 
-import type { Devotional, Sermon, Update, Verse } from "../types";
+import type { DevotionalItem, EventItem, SermonItem, UpdateItem, VerseItem } from "../types";
 
-export const seedDevotionals: Devotional[] = [
+export const seedDevotionals: DevotionalItem[] = [
   {
     date: "", // empty date = "evergreen"; app rotates these by day-of-year
     title: "The God Who Sees You",
@@ -89,7 +90,7 @@ export const seedDevotionals: Devotional[] = [
   },
 ];
 
-export const seedVerses: Verse[] = [
+export const seedVerses: VerseItem[] = [
   { text: "I can do all things through Christ who strengthens me.", reference: "Philippians 4:13" },
   { text: "The Lord is my shepherd; I shall not want.", reference: "Psalm 23:1" },
   { text: "Be strong and courageous. Do not be afraid; the Lord your God goes with you.", reference: "Deuteronomy 31:6" },
@@ -112,7 +113,7 @@ export const seedVerses: Verse[] = [
   { text: "The steadfast love of the Lord never ceases; his mercies are new every morning.", reference: "Lamentations 3:22-23" },
 ];
 
-export const seedUpdates: Update[] = [
+export const seedUpdates: UpdateItem[] = [
   {
     date: "2026-10-18",
     title: "Anniversary — Zion at One",
@@ -139,10 +140,10 @@ export const seedUpdates: Update[] = [
   },
 ];
 
-export const seedSermons: Sermon[] = [
+export const seedSermons: SermonItem[] = [
   {
     title: "The Anointing",
-    series: "GenZeal · The Anointing",
+    series: "The Anointing",
     speaker: "Pastor Ayo Shobowale",
     date: "2026-09-20",
     youtube: "https://www.youtube.com/@ZionTCOG",
@@ -169,5 +170,19 @@ export const seedSermons: Sermon[] = [
     spotify: "https://open.spotify.com/show/6Ov6dNTGsauCgIBumdnMWH",
     apple: "https://podcasts.apple.com/ng/podcast/zion-the-city-of-god/id6783227639",
     thumb: "",
+  },
+];
+
+// Events — posted from the dashboard. Starter list is the anniversary record.
+export const seedEvents: EventItem[] = [
+  {
+    title: "Zion at One — Anniversary",
+    date: "2026-10-25",
+    endDate: "",
+    time: "9:00 AM",
+    location: "Zion HQ, Opebi, Ikeja",
+    description: "One year of God's faithfulness. Thanksgiving, worship and holy anticipation for all He is about to do.",
+    image: "",
+    link: "",
   },
 ];

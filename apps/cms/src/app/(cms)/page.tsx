@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import OverviewPage from "@/components/OverviewPage";
 
-export default function Home() {
-  redirect("/trivia");
+export default function Page() {
+  return <OverviewPage />;
 }

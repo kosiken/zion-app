@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dear Christlike · Zion TCOG app</title>
+<meta name="description" content="Read today's Dear Christlike devotional from Zion, The City of God, and get the Zion TCOG app." />
+<meta property="og:title" content="Dear Christlike · Zion TCOG" />
+<meta property="og:description" content="Today's devotional from Zion, The City of God. Get the Zion TCOG app." />
+<meta property="og:image" content="https://zion-tcog.web.app/app-assets/vision.jpg" />
+<style>
+  :root { --pine:#07110C; --card:#112019; --sand:#E9CE9F; --gold:#E9C44A; --cream:#F5EFE2; --sage:#A3B3A8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--pine); color:var(--cream); font:16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .hero { position:relative; min-height:420px; display:flex; flex-direction:column; justify-content:flex-end; padding:24px 22px 34px;
+          background: linear-gradient(180deg, rgba(7,17,12,.15), rgba(7,17,12,.55) 55%, var(--pine)), url(/app-assets/vision.jpg) center/cover; }
+  .top { position:absolute; top:18px; left:22px; right:22px; display:flex; justify-content:space-between; align-items:center; }
+  .top img { height:18px; }
+  .logo { width:min(300px,80vw); display:block; margin:0 0 6px -6px; }
+  .tag { color:var(--sand); font-style:italic; font-family:Georgia,serif; }
+  main { max-width:720px; margin:0 auto; padding:0 22px 60px; }
+  .stores { display:flex; gap:10px; flex-wrap:wrap; margin:18px 0 8px; }
+  .btn { flex:1 1 200px; display:flex; align-items:center; justify-content:center; gap:8px; padding:14px 18px; border-radius:999px;
+         background:var(--sand); color:#07110C; text-decoration:none; font-weight:600; }
+  .btn.ghost { background:transparent; color:var(--cream); border:1px solid rgba(233,206,159,.4); }
+  .note { color:var(--sage); font-size:13px; text-align:center; }
+  .card { background:var(--card); border:1px solid rgba(169,184,174,.14); border-radius:20px; padding:22px; margin-top:26px; }
+  .kicker { letter-spacing:.2em; font-size:11px; color:var(--gold); font-weight:700; text-transform:uppercase; }
+  h1 { font-family:Georgia,serif; font-size:28px; line-height:1.2; margin:6px 0 14px; color:var(--gold); text-transform:uppercase; }
+  .verse { font-family:Georgia,serif; font-style:italic; font-size:19px; color:var(--cream); border-left:3px solid var(--sand); padding-left:14px; margin:0 0 18px; }
+  .ref { display:block; font-style:normal; font-size:14px; color:var(--sand); margin-top:6px; font-family:system-ui,sans-serif; }
+  .body p { margin:0 0 14px; color:#DDE2DA; }
+  .scroll { background:#ECD493; color:#2A2410; border-radius:14px; padding:16px 18px; margin-top:16px; }
+  .scroll b { display:block; margin-bottom:4px; }
+  .by { display:flex; align-items:center; gap:12px; margin-top:22px; }
+  .by img { width:52px; height:52px; border-radius:50%; border:2px solid var(--gold); }
+  .muted { color:var(--sage); font-size:14px; }
+  footer { text-align:center; margin-top:34px; color:var(--sage); font-size:13px; }
+  footer a { color:var(--sand); }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="top"><img src="/app-assets/logo-white.png" alt="ZION" /><span class="muted" id="day"></span></div>
+  <img class="logo" src="/app-assets/dear-christlike-gold.png" alt="Dear Christlike" />
+  <div class="tag">A daily devotional from Zion, The City of God · Till all men see and know Jesus.</div>
+</header>
+<main>
+  <div class="stores">
+    <a class="btn" id="ios" href="https://apps.apple.com/app/id6839494077">Download on the App Store</a>
+    <a class="btn" id="android" href="https://play.google.com/store/apps/details?id=org.ziontcog.app">Get it on Google Play</a>
+  </div>
+  <p class="note">Read Dear Christlike every morning, build your streak, and walk with your tribe.</p>
+
+  <article class="card" id="dev">
+    <div class="kicker">Today's devotional</div>
+    <p class="muted" id="loading">Loading today's word…</p>
+  </article>
+
+  <footer>
+    Zion, The City of God · Opebi, Ikeja, Lagos<br />
+    <a href="https://www.ziontcog.com.ng">ziontcog.com.ng</a> · <a href="/privacy.html">Privacy</a>
+  </footer>
+</main>
+<script>
+  // Put the right store first for the visitor's phone.
+  const ua = navigator.userAgent || "";
+  if (/android/i.test(ua)) document.querySelector(".stores").prepend(document.getElementById("android"));
+  if (/iphone|ipad|ipod/i.test(ua)) document.getElementById("android").classList.add("ghost");
+  else if (/android/i.test(ua)) document.getElementById("ios").classList.add("ghost");
+
+  // Today's date in Lagos (devotionals are stored by date, e.g. 2026-12-01).
+  const now = new Date();
+  const key = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(now);
+  document.getElementById("day").textContent = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", weekday: "long", day: "numeric", month: "long" }).format(now);
+
+  const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const val = (f) => (f ? f.stringValue ?? f.integerValue ?? (f.booleanValue != null ? String(f.booleanValue) : "") : "");
+  const card = document.getElementById("dev");
+  fetch(`https://firestore.googleapis.com/v1/projects/zion-tcog/databases/(default)/documents/devotionals/${key}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      const f = d && d.fields;
+      if (!f || f.published?.booleanValue !== true) throw 0;
+      const paras = val(f.body).split(/\n+/).filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join("");
+      card.innerHTML = `
+        <div class="kicker">Today's devotional</div>
+        <h1>${esc(val(f.title))}</h1>
+        ${val(f.verse) ? `<p class="verse">“${esc(val(f.verse))}”<span class="ref">${esc(val(f.reference))}</span></p>` : ""}
+        <div class="body">${paras}</div>
+        ${val(f.confession) ? `<div class="scroll"><b>Daily Confession</b>${esc(val(f.confession))}</div>` : ""}
+        ${val(f.prayer) ? `<div class="scroll"><b>Prayer Point</b>${esc(val(f.prayer))}</div>` : ""}
+        <div class="by"><img src="/app-assets/pastor.jpg" alt="" /><div><b>Pastor Ayo Shobowale</b><div class="muted">Lead Pastor, Zion</div></div></div>`;
+      document.title = `${val(f.title)} · Dear Christlike`;
+    })
+    .catch(() => {
+      card.innerHTML = `<div class="kicker">Today's devotional</div>
+        <p>Today's Dear Christlike is waiting for you in the Zion TCOG app — download it above to read it, along with every devotional before it.</p>`;
+    });
+</script>
+</body>
+</html>

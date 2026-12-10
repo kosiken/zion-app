@@ -1,15 +1,20 @@
 import Link from "next/link";
 import { emptyValues } from "@/lib/content";
-import { requireEditorPage } from "@/lib/session";
+import { requireAdminPage } from "@/lib/session";
 import { EditorForm } from "@/components/EditorForm";
 
 export default async function NewSetPage() {
-  await requireEditorPage();
+  await requireAdminPage();
   return (
-    <section className="rounded-card border border-border bg-surface p-5">
-      <Link href="/trivia" className="text-sm text-secondary hover:text-accent hover:underline">← Trivia</Link>
-      <h1 className="mb-4 mt-1 font-display text-title-sm text-primary">New set</h1>
+    <>
+      <header className="page-head">
+        <div>
+          <Link href="/trivia" className="link">← Trivia</Link>
+          <h1>New set</h1>
+          <p className="muted">Sets group questions in the app. Add questions after saving.</p>
+        </div>
+      </header>
       <EditorForm type="trivia-sets" id={null} initial={emptyValues("trivia-sets")} sets={[]} />
-    </section>
+    </>
   );
 }

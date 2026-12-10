@@ -1,2 +1,40 @@
-.vercel
-.env*
+*.jks
+*.key
+*.log
+*.mobileprovision
+*.p12
+*.p8
+.DS_Store
+.expo/
+GoogleService-Info.plist
+dist*/
+dist/
+google-services.json
+node_modules/
+web-build/
+.env
+.env.local
+.env.emulator
+.firebase/
+firebase-debug.log
+firestore-debug.log
+.claude/
+_from-claude-chat/base/
+
+# Old test Firebase project configs
+*.test-zion.plist
+*.test-zion.json
+
+# Tester names and emails
+testers.csv
+
+# Store upload credentials
+play-service-account*.json
+*.p8
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots
+fastlane/test_output
+
+# Screenshot-mode web export (never deploy)
+dist-screenshots/
