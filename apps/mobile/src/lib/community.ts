@@ -187,11 +187,12 @@ export async function onHabitCompleted(habitId: string, result: MarkHabitResult 
 // ── Profile photos (small, shared with signed-in members) ───────────────────
 // Stored as a tiny JPEG (96 px) on profiles/{uid}, so faces show in the feed
 // and leaderboard without needing Firebase Storage.
-const avatarCache = new Map<string, string>();
+const avatarCache = new Map<string, { a: string; at: number }>();
+const AVATAR_TTL = 10 * 60 * 1000;
 
-export async function publishAvatar(localUri: string | null | undefined, name: string | null | undefined): Promise<void> {
+export async function publishAvatar(localUri: string | null | undefined, name: string | null | undefined): Promise<boolean> {
   const c = ctx();
-  if (!c) return;
+  if (!c) return false;
   let avatar: string | null = null;
   if (localUri) {
     try {
@@ -202,8 +203,26 @@ export async function publishAvatar(localUri: string | null | undefined, name: s
   }
   try {
     await c.mod.setDoc(c.mod.doc(c.db, "profiles", c.uid), { name: firstName(name), avatar: avatar || "", updatedAt: c.mod.serverTimestamp() });
-    avatarCache.set(c.uid, avatar || "");
-  } catch { /* offline */ }
+    avatarCache.set(c.uid, { a: avatar || "", at: Date.now() });
+    return true;
+  } catch { return false; /* offline, or rules not deployed yet */ }
+}
+
+// Make sure this member's photo is on their public mini-profile. Members who
+// added a photo before faces were shared (or while offline) never published
+// it, so the feed showed their initial. Re-checked at most once a day.
+export async function ensureAvatarPublished(profile: { photo?: string | null; name?: string | null } | null | undefined): Promise<void> {
+  const c = ctx();
+  if (!c || !profile?.photo) return;
+  const mark = (await getJSON<{ uid?: string; photo?: string; day?: string }>("zion.avatarSync")) || {};
+  const day = new Date().toDateString();
+  if (mark.uid === c.uid && mark.photo === profile.photo && mark.day === day) return;
+  try {
+    const snap = await c.mod.getDoc(c.mod.doc(c.db, "profiles", c.uid));
+    const has = snap.exists() && (snap.data() as Partial<PublicProfile> | undefined)?.avatar;
+    if (has && mark.photo === profile.photo) { await setJSON("zion.avatarSync", { uid: c.uid, photo: profile.photo, day }); return; }
+  } catch { /* fall through and try to publish */ }
+  if (await publishAvatar(profile.photo, profile.name || "Friend")) await setJSON("zion.avatarSync", { uid: c.uid, photo: profile.photo, day });
 }
 
 export async function avatarsFor(uids: string[]): Promise<Record<string, string>> {
@@ -212,11 +231,12 @@ export async function avatarsFor(uids: string[]): Promise<Record<string, string>
   if (!c) return out;
   await Promise.all(
     [...new Set(uids)].map(async (uid) => {
-      if (avatarCache.has(uid)) { out[uid] = avatarCache.get(uid) as string; return; }
+      const hit = avatarCache.get(uid);
+      if (hit && (hit.a || Date.now() - hit.at < AVATAR_TTL)) { out[uid] = hit.a; return; }
       try {
         const snap = await c.mod.getDoc(c.mod.doc(c.db, "profiles", uid));
         const a: string = snap.exists() ? (snap.data() as Partial<PublicProfile> | undefined)?.avatar || "" : "";
-        avatarCache.set(uid, a);
+        avatarCache.set(uid, { a, at: Date.now() });
         out[uid] = a;
       } catch { out[uid] = ""; }
     })

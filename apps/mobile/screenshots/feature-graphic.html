@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- Google Play feature graphic, 1024×500. Render: node screenshots/feature-graphic.cjs -->
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Space+Grotesk:wght@500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1024px; height: 500px; overflow: hidden; background: #07110C; }
+  .fg { position: relative; width: 1024px; height: 500px; overflow: hidden; }
+  .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+  .shade { position: absolute; inset: 0;
+    background: linear-gradient(90deg, #07110C 0%, rgba(7,17,12,.92) 34%, rgba(7,17,12,.45) 62%, rgba(7,17,12,.15) 100%); }
+  .copy { position: absolute; left: 64px; top: 0; bottom: 0; width: 470px;
+    display: flex; flex-direction: column; justify-content: center; }
+  .logo { width: 84px; height: 84px; border-radius: 20px; object-fit: cover; margin-bottom: 26px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+  h1 { font-family: Fraunces, serif; font-weight: 600; font-size: 52px; line-height: 1.05; color: #F5EFE2; }
+  p { font-family: "Space Grotesk", sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 2.5px;
+    text-transform: uppercase; color: #E9CE9F; margin-top: 20px; }
+  .phone { position: absolute; right: 70px; top: 46px; width: 230px; border-radius: 34px; overflow: hidden;
+    border: 6px solid #10201A; transform: rotate(6deg); box-shadow: 0 30px 60px rgba(0,0,0,.55); }
+  .phone img { display: block; width: 100%; }
+</style>
+</head>
+<body>
+<div class="fg">
+  <img class="photo" src="../assets/vision/home-vision.jpg" alt="">
+  <div class="shade"></div>
+  <div class="copy">
+    <img class="logo" src="../assets/brand/zion-official-stacked-512.png" alt="Zion">
+    <h1>Walk with God,<br>every day</h1>
+    <p>Devotionals · Bible · Your Tribe</p>
+  </div>
+  <div class="phone"><img src="../../../store-assets/screenshots-1.1.0/iphone/01-home.png" alt=""></div>
+</div>
+</body>
+</html>

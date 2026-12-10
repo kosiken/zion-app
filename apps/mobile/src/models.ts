@@ -112,6 +112,22 @@ export interface AppSettings extends Partial<AdminStamp> {
   giving?: GivingSettings;
   notify?: NotifySettings;
   community?: CommunitySettings;
+  /** Licensed Bible translation keys (dashboard → Bible translations). */
+  bible?: BibleSettings;
+}
+
+/** Keys for licensed Bible translations. Blank values fall back to the build's defaults. */
+export interface BibleSettings {
+  /** YouVersion Platform app key (one key, many versions). */
+  youversionKey?: string;
+  /** Translation → YouVersion Bible id overrides, e.g. { NKJV: 114 }. */
+  youversionIds?: Record<string, number | string>;
+  esvKey?: string;
+  nltKey?: string;
+  apiBibleKey?: string;
+  apiBibleBase?: string;
+  /** Translation → API.Bible Bible id, e.g. { NKJV: "63097d2a0a2f7db3-01" }. */
+  apiBibleIds?: Record<string, string>;
 }
 
 export interface GivingSettings {
@@ -182,11 +198,23 @@ export interface User {
 /** "book:chapter:verse", using the book number (1–66), e.g. "40:1:4". */
 export type VerseKey = `${number}:${number}:${number}`;
 
+/** A verse a member linked to another one. */
+export interface VerseLink {
+  b: number;
+  c: number;
+  v: number;
+  v2: number | null;
+  note: string;
+  at: EpochMs;
+}
+
 /** `users/{uid}/bible/state`: synced Bible bookmarks and highlights. */
 export interface BibleState {
   bookmarks: Record<VerseKey, { at: EpochMs; to?: number }>;
   /** Highlight colour name or hex per verse. */
   highlights: Record<VerseKey, string>;
+  /** Verses a member has chained together, stored on both ends. */
+  links?: Record<VerseKey, VerseLink[]>;
   updatedAt: EpochMs;
 }
 

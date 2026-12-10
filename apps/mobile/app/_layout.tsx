@@ -143,6 +143,10 @@ function RootNavigator() {
         <Stack.Screen name="journal" />
         <Stack.Screen name="bible" />
         <Stack.Screen name="community" />
+        <Stack.Screen name="roots/index" />
+        <Stack.Screen name="roots/lesson" />
+        <Stack.Screen name="roots/quiz" />
+        <Stack.Screen name="roots/certificate" />
         <Stack.Screen name="puzzle" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
         <Stack.Screen name="firebase-setup" options={{ gestureEnabled: false, animation: "fade" }} />
       </Stack>

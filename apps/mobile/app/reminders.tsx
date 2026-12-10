@@ -10,12 +10,36 @@ import { ScreenHeader } from "../src/components/form";
 import { NOTIFY } from "../src/config";
 import {
   getReminderSettings, saveReminderSettings, sendTestNotification, notificationStatus, registerForNotifications,
+  LEAD_CHOICES, DEFAULT_LEAD,
 } from "../src/lib/notify";
 import type { Reminder, ReminderSettings, NotificationStatus } from "../src/lib/notify";
 import type { CommunityPrefs } from "../src/lib/community";
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 import { getCommunityPrefs, setCommunityPrefs, registerPushToken } from "../src/lib/community";
+
+// Two "get ready" heads-ups before a time. Tap a chip to change it (0 = off).
+function LeadPicker({ lead, onChange }: { lead?: number[]; onChange: (lead: number[]) => void }) {
+  const cur = Array.isArray(lead) ? lead : DEFAULT_LEAD;
+  const slots = [cur[0] ?? 0, cur[1] ?? 0];
+  const bump = (i: number) => {
+    const ix = LEAD_CHOICES.indexOf(Number(slots[i]));
+    const next = [...slots];
+    next[i] = LEAD_CHOICES[(ix + 1) % LEAD_CHOICES.length];
+    onChange(next);
+  };
+  return (
+    <View style={styles.leadRow}>
+      <MaterialCommunityIcons name="bell-ring-outline" size={15} color={colors.sage} />
+      <Text style={styles.leadLabel}>Get-ready alerts</Text>
+      {slots.map((m, i) => (
+        <Pressable key={i} onPress={() => bump(i)} style={[styles.leadChip, !m && { opacity: 0.55 }]} accessibilityLabel={`Heads-up ${i + 1}: ${m ? `${m} minutes before` : "off"}. Tap to change`}>
+          <Text style={styles.leadTxt}>{m ? (m >= 60 ? `${m / 60} h` : `${m} min`) + " before" : "Off"}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
 
 function fmt(h: number, m: number) {
   const hh = h % 12 === 0 ? 12 : h % 12;
@@ -60,6 +84,8 @@ export default function Reminders() {
   };
 
   const toggleTop = (key: "devotional" | "verses") => persist({ ...settings!, [key]: !settings![key] });
+  const setLead = (id: string, lead: number[]) =>
+    persist({ ...settings!, reminders: settings!.reminders.map((r) => (r.id === id ? { ...r, lead } : r)) });
   const toggleReminder = (id: string) =>
     persist({ ...settings!, reminders: settings!.reminders.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)) });
   const setTime = (id: string, date: Date) =>
@@ -102,6 +128,7 @@ export default function Reminders() {
       hour: adding!.date.getHours(),
       minute: adding!.date.getMinutes(),
       enabled: true,
+      lead: DEFAULT_LEAD,
       prayer: adding!.type === "prayer" && adding!.live,
       study: adding!.type === "study",
       custom: true,
@@ -142,14 +169,45 @@ export default function Reminders() {
               value={settings.devotional}
               onValueChange={() => toggleTop("devotional")}
             />
+            {settings.devotional && <LeadPicker lead={settings.devotionalLead} onChange={(l) => persist({ ...settings, devotionalLead: l })} />}
             <View style={styles.divider} />
             <ToggleRow
               icon="message-text"
               title="Scripture pop-ups"
-              sub={`${NOTIFY.dailyVerseCount || 3} short verses through the day`}
+              sub={`${NOTIFY.dailyVerseCount || 3} times a day, between ${fmt(Number(NOTIFY.verseWindowStart) || 9, 0)} and ${fmt(Number(NOTIFY.verseWindowEnd) || 21, 0)}`}
               value={settings.verses}
               onValueChange={() => toggleTop("verses")}
             />
+            {settings.verses && (
+              <>
+                <View style={styles.divider} />
+                <ToggleRow
+                  icon="star-four-points-outline"
+                  title="Faith affirmations"
+                  sub="Mix short “I am…” confessions from Scripture in with the verses"
+                  value={settings.affirmations !== false}
+                  onValueChange={() => persist({ ...settings, affirmations: settings.affirmations === false })}
+                />
+              </>
+            )}
+            <View style={styles.divider} />
+            <ToggleRow
+              icon="sprout"
+              title="Roots class reminders"
+              sub="An hour and 10 minutes before each of your live classes"
+              value={settings.rootsClass !== false}
+              onValueChange={() => persist({ ...settings, rootsClass: settings.rootsClass === false })}
+            />
+          </Card>
+
+          <Card style={{ marginBottom: 14 }}>
+            <Text style={styles.remTitle}>How reminders work</Text>
+            <Text style={styles.howText}>
+              Every prayer and study time sends two “get ready” alerts first (30 and 10 minutes before, unless you change them),
+              then the reminder itself at the time. Prayer alarms with a live link let you join straight from the notification.
+              Through the day you'll also get a few scriptures and faith affirmations. Everything runs on your phone's clock, so it
+              works offline, and nothing rings between your evening and morning times unless you set it.
+            </Text>
           </Card>
 
           <Text style={styles.sectionLabel}>Your Tribe</Text>
@@ -214,6 +272,7 @@ export default function Reminders() {
                   </Pressable>
                 ) : null}
               </View>
+              <LeadPicker lead={r.lead} onChange={(l) => setLead(r.id, l)} />
               {picker?.id === r.id && (
                 <View>
                   <DateTimePicker mode="time" value={picker.date} onChange={(e, d) => onPick(r.id, e, d)} display={Platform.OS === "ios" ? "spinner" : "default"} themeVariant="dark" />
@@ -308,5 +367,10 @@ const styles = themed(() => ({
   typeBtn: { flex: 1, flexDirection: "row", gap: 5, alignItems: "center", justifyContent: "center", paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line },
   typeOn: { backgroundColor: colors.sand, borderColor: colors.sand },
   typeTxt: { fontFamily: fonts.bodyMed, fontSize: 12.5, color: colors.sage },
+  leadRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 12 },
+  leadLabel: { fontFamily: fonts.body, fontSize: 12, color: colors.sage, marginRight: 2 },
+  leadChip: { paddingVertical: 6, paddingHorizontal: 11, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.lineHi },
+  leadTxt: { fontFamily: fonts.bodyMed, fontSize: 12, color: colors.sand },
+  howText: { fontFamily: fonts.body, fontSize: 12.5, lineHeight: 19, color: colors.sage, marginTop: 6 },
   note: { fontFamily: fonts.body, fontSize: 12, color: colors.sageDim, lineHeight: 18, marginTop: 16 },
 }));

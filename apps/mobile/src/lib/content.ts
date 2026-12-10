@@ -9,7 +9,7 @@
 // Order of preference: live Firestore → last good copy on this phone → the
 // starter content bundled in src/data/seed.js. The app never shows a blank
 // screen because the network is down.
-import { CONTENT, CHURCH, GIVING, NOTIFY } from "../config";
+import { CONTENT, CHURCH, GIVING, NOTIFY, BIBLE_LICENCES } from "../config";
 import {
   seedDevotionals,
   seedVerses,
@@ -19,7 +19,7 @@ import {
 } from "../data/seed";
 import { getJSON, setJSON, KEYS } from "./storage";
 import { dayOfYear, todayKey } from "./dates";
-import type { ChurchConfig, GivingConfig, NotifyConfig } from "../config";
+import type { BibleLicences, ChurchConfig, GivingConfig, NotifyConfig } from "../config";
 import type {
   AppSettingsDoc,
   DevotionalItem,
@@ -142,7 +142,7 @@ async function fetchPublished<T>(collection: string, limit = 200): Promise<T[] |
   }
 }
 
-async function fetchDoc<T>(path: string): Promise<T | null> {
+export async function fetchDoc<T>(path: string): Promise<T | null> {
   const base = baseUrl();
   if (!base) return null;
   try {
@@ -157,10 +157,11 @@ async function fetchDoc<T>(path: string): Promise<T | null> {
 // ── Settings (links, giving, notification text) ────────────────────────────
 // Admin-edited settings are merged INTO the config objects, so every screen
 // that reads CHURCH / GIVING / NOTIFY picks up the dashboard's values.
-const DEFAULTS: { church: ChurchConfig; giving: GivingConfig; notify: NotifyConfig } = {
+const DEFAULTS: { church: ChurchConfig; giving: GivingConfig; notify: NotifyConfig; bible: BibleLicences } = {
   church: { ...CHURCH },
   giving: { ...GIVING },
   notify: { ...NOTIFY },
+  bible: JSON.parse(JSON.stringify(BIBLE_LICENCES)) as BibleLicences,
 };
 
 export function applySettings(s: AppSettingsDoc | null | undefined): void {
@@ -172,6 +173,12 @@ export function applySettings(s: AppSettingsDoc | null | undefined): void {
   Object.assign(CHURCH, DEFAULTS.church, pick(s, Object.keys(DEFAULTS.church)));
   if (s.giving) Object.assign(GIVING, DEFAULTS.giving, pick(s.giving, Object.keys(DEFAULTS.giving)));
   if (s.notify) Object.assign(NOTIFY, DEFAULTS.notify, pick(s.notify, Object.keys(DEFAULTS.notify)));
+  if (s.bible) {
+    const b = s.bible;
+    Object.assign(BIBLE_LICENCES, DEFAULTS.bible, pick(b, ["youversionKey", "esvKey", "nltKey", "apiBibleKey", "apiBibleBase"]));
+    BIBLE_LICENCES.apiBibleIds = { ...DEFAULTS.bible.apiBibleIds, ...(pick(b.apiBibleIds || {}, Object.keys(b.apiBibleIds || {})) as Record<string, string>) };
+    BIBLE_LICENCES.youversionIds = { ...(pick(b.youversionIds || {}, Object.keys(b.youversionIds || {})) as Record<string, number | string>) };
+  }
 }
 
 // Call once at app start: makes the last-known settings live immediately.

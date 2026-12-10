@@ -40,6 +40,7 @@ async function open(url: string | null | undefined) {
 const LINKS: QuickLink[] = [
   { icon: "account-plus", color: accents.sky, label: "Find a church home", sub: "Make Zion your home", action: (r: AppRouter) => open(CHURCH.joinLink) },
   ...(FEATURES.community ? [{ icon: "account-group", color: accents.rose, label: "Your Tribe", sub: "See who's showing up today · wave, hype, celebrate", action: (r: AppRouter) => r.push("/community") } satisfies QuickLink] : []),
+  { icon: "sprout", color: accents.teal, label: "Roots Academy", sub: "Membership class, courses & certificates", action: (r: AppRouter) => r.push("/roots") },
   { icon: "book-open-page-variant", color: accents.ember, label: "Holy Bible", sub: "Read, compare, highlight & share", action: (r: AppRouter) => r.push("/bible") },
   { icon: "notebook-outline", color: accents.teal, label: "Journal", sub: "Every word God has spoken to you", action: (r: AppRouter) => r.push("/journal") },
   { icon: "hand-heart", color: colors.sand, label: "Partner with Zion", sub: "Sow into the move of God", action: (r: AppRouter) => r.push("/give") },

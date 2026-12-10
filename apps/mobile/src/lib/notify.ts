@@ -7,6 +7,8 @@ import { devotionalFor } from "./content";
 import { todayKey, dayOfYear } from "./dates";
 import { getJSON, setJSON, KEYS } from "./storage";
 import type { ContentBundle } from "./content";
+import { AFFIRMATIONS } from "../data/affirmations";
+import { getRoots, courseProgress, classLink } from "./roots";
 
 export interface Reminder {
   id: string;
@@ -19,12 +21,22 @@ export interface Reminder {
   prayer?: boolean;
   /** Bible-study reminders open /study. */
   study?: boolean;
+  /** Early heads-ups, in minutes before the time (up to two; 0 = off). */
+  lead?: number[];
+  /** Added by the member on the Reminders screen. */
+  custom?: boolean;
 }
 /** Saved at KEYS.settings. */
 export interface ReminderSettings {
   reminders: Reminder[];
   devotional: boolean;
   verses: boolean;
+  /** Heads-ups before the morning devotional, in minutes. */
+  devotionalLead: number[];
+  /** Mix faith affirmations in with the scripture pop-ups. */
+  affirmations: boolean;
+  /** Roots live-class reminders. */
+  rootsClass: boolean;
 }
 export type NotificationStatus = "granted" | "denied" | "undetermined" | "unsupported";
 
@@ -39,12 +51,38 @@ Notifications.setNotificationHandler({
 
 // Default alarms. Saved the first time they're read, so they work for every
 // member — even someone who never opens the Reminders screen.
+// `lead` = early heads-ups, in minutes before the time (two by default).
+export const DEFAULT_LEAD: number[] = [30, 10];
+export const LEAD_CHOICES: number[] = [0, 5, 10, 15, 30, 45, 60, 90, 120];
 export const DEFAULT_REMINDERS: Reminder[] = [
-  { id: "morning-devotion", title: "Morning Devotion Prayer", body: "Start your day with Jesus — join us live.", hour: 6, minute: 0, enabled: true, prayer: true },
-  { id: "morning-prayer", title: "Personal Prayer", body: "Begin the day in His presence.", hour: 6, minute: 30, enabled: true, prayer: true },
-  { id: "bible-study", title: "Bible Study", body: "Open the Word and feed your spirit.", hour: 19, minute: 0, enabled: true, study: true },
-  { id: "evening-prayer", title: "Evening Prayer", body: "End the day giving thanks.", hour: 21, minute: 30, enabled: false, prayer: true },
+  { id: "morning-devotion", title: "Morning Devotion Prayer", body: "Start your day with Jesus — join us live.", hour: 6, minute: 0, enabled: true, prayer: true, lead: DEFAULT_LEAD },
+  { id: "morning-prayer", title: "Personal Prayer", body: "Begin the day in His presence.", hour: 6, minute: 30, enabled: true, prayer: true, lead: DEFAULT_LEAD },
+  { id: "bible-study", title: "Bible Study", body: "Open the Word and feed your spirit.", hour: 19, minute: 0, enabled: true, study: true, lead: DEFAULT_LEAD },
+  { id: "evening-prayer", title: "Evening Prayer", body: "End the day giving thanks.", hour: 21, minute: 30, enabled: false, prayer: true, lead: DEFAULT_LEAD },
 ];
+
+/** A reminder's active heads-ups (minutes before), at most two, zeros dropped. */
+export const leadOf = (r?: { lead?: number[] } | null): number[] =>
+  (Array.isArray(r?.lead) ? r.lead : DEFAULT_LEAD).map(Number).filter((m) => m > 0).slice(0, 2);
+const minus = (hour: number, minute: number, m: number) => {
+  const t = (((hour * 60 + minute - m) % 1440) + 1440) % 1440;
+  return { hour: Math.floor(t / 60), minute: t % 60 };
+};
+const ahead = (m: number) => (m >= 60 ? `${m / 60 === 1 ? "1 hour" : `${+(m / 60).toFixed(1)} hours`}` : `${m} minutes`);
+type HeadsUpKind = "prayer" | "study" | "devotional" | "other";
+function headsUp(kind: HeadsUpKind, title: string, m: number): { title: string; body: string } {
+  const when = ahead(m);
+  if (kind === "prayer") return m >= 20
+    ? { title: `🙏 ${title} in ${when}`, body: "Start getting ready: find a quiet place, put your phone on silent and prepare your heart." }
+    : { title: `🙏 ${title} in ${when}`, body: "Almost time. Grab your Bible and settle in — God is waiting to meet with you." };
+  if (kind === "study") return m >= 20
+    ? { title: `📖 ${title} in ${when}`, body: "Get your Bible, journal and a pen ready. Pick a quiet spot." }
+    : { title: `📖 ${title} in ${when}`, body: "Nearly time to open the Word. Finish up what you're doing and get set." };
+  if (kind === "devotional") return m >= 20
+    ? { title: `🌅 Dear Christlike in ${when}`, body: "Today's devotional opens soon. Start your day with Jesus." }
+    : { title: `🌅 Dear Christlike in ${when}`, body: "Your devotional is almost ready. Find a quiet corner." };
+  return { title: `⏰ ${title} in ${when}`, body: "A gentle heads-up so you can get ready." };
+}
 
 export async function getReminderSettings(): Promise<ReminderSettings> {
   const s = (await getJSON<Partial<ReminderSettings>>(KEYS.settings)) || {};
@@ -52,6 +90,9 @@ export async function getReminderSettings(): Promise<ReminderSettings> {
   if (!Array.isArray(s.reminders)) { s.reminders = DEFAULT_REMINDERS; changed = true; }
   if (s.devotional === undefined) { s.devotional = true; changed = true; }
   if (s.verses === undefined) { s.verses = true; changed = true; }
+  if (s.devotionalLead === undefined) { s.devotionalLead = DEFAULT_LEAD; changed = true; }
+  if (s.affirmations === undefined) { s.affirmations = true; changed = true; }
+  if (s.rootsClass === undefined) { s.rootsClass = true; changed = true; }
   if (changed) await setJSON(KEYS.settings, s);
   return s as ReminderSettings;
 }
@@ -104,6 +145,9 @@ function dateAt(dayOffset: number, hour: number, minute: number): Date {
 }
 
 // Cancel everything we scheduled, then re-schedule from current settings.
+// Daily repeating alarms (and their heads-ups) are scheduled first; dated
+// items (devotional titles, Roots classes, scripture and affirmation pop-ups)
+// fill the rest of the iOS budget, nearest first.
 export async function rescheduleAll({ prompt = false }: { prompt?: boolean } = {}): Promise<boolean> {
   const ok = await registerForNotifications({ prompt });
   if (!ok) return false;
@@ -115,84 +159,106 @@ export async function rescheduleAll({ prompt = false }: { prompt?: boolean } = {
   const devotionals = content.devotionals && content.devotionals.length ? content.devotionals : seedDevotionals;
   const reminders = (settings.reminders || []).filter((r) => r.enabled);
   const now = Date.now();
+  type Content = Notifications.NotificationContentInput;
+  const daily: { content: Content; trigger: Notifications.DailyTriggerInput }[] = [];
+  const dated: { when: Date; prio: number; content: Content }[] = [];
   const at = (date: Date): Notifications.DateTriggerInput => ({ type: Notifications.SchedulableTriggerInputTypes.DATE, date });
-  let budget = IOS_LIMIT - reminders.length;
+  const every = (hour: number, minute: number): Notifications.DailyTriggerInput => ({ type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute });
 
-  // 1) "Dear Christlike" devotional prompt, each morning for the next 14 days,
-  //    naming that day's devotional.
-  if (settings.devotional !== false) {
-    for (let day = 0; day < WINDOW_DAYS && budget > 0; day++) {
-      const when = dateAt(day, NOTIFY.devotionalHour, NOTIFY.devotionalMinute);
-      if (when.getTime() <= now) continue;
-      const dev = devotionalFor(devotionals, todayKey(when));
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: NOTIFY.devotionalTitle || "Dear Christlike 🌅",
-          body: dev?.title
-            ? `Today: "${dev.title}". Start your day with Jesus.`
-            : NOTIFY.devotionalBody || "Start your day with Jesus. Today's devotional is ready for you.",
-          data: { route: "/devotional" },
-        },
-        trigger: at(when),
-      });
-      budget--;
+  // 1) Prayer / Bible study / personal reminders, each with up to two heads-ups.
+  for (const r of reminders) {
+    // Prayer reminders carry the Google Meet link so people can join directly.
+    const isPrayer = r.prayer === true;
+    const kind: HeadsUpKind = isPrayer ? "prayer" : r.study ? "study" : "other";
+    const route = isPrayer ? { route: "/prayer", meet: CHURCH.prayerMeetLink } : r.study ? { route: "/study" } : { route: "/(tabs)/grow" };
+    const body = isPrayer
+      ? `${r.body || "Join morning prayer now."}\nTap to join: ${CHURCH.prayerMeetLink}`
+      : r.body || "Pause and turn your heart to Him.";
+    daily.push({ content: { title: r.title || "Time with God", body, data: route }, trigger: every(r.hour, r.minute) });
+    for (const m of leadOf(r)) {
+      const t = minus(r.hour, r.minute, m);
+      daily.push({ content: { ...headsUp(kind, r.title || "Time with God", m), data: route }, trigger: every(t.hour, t.minute) });
     }
   }
 
-  // 2) Scripture pop-ups through the day — a different verse every time,
-  //    drawn from the scripture bank posted in the dashboard.
+  // 2) "Dear Christlike" each morning (names that day's devotional) + heads-ups.
+  if (settings.devotional !== false) {
+    for (const m of leadOf({ lead: settings.devotionalLead })) {
+      const t = minus(NOTIFY.devotionalHour, NOTIFY.devotionalMinute, m);
+      daily.push({ content: { ...headsUp("devotional", "", m), data: { route: "/devotional" } }, trigger: every(t.hour, t.minute) });
+    }
+    for (let day = 0; day < WINDOW_DAYS; day++) {
+      const when = dateAt(day, NOTIFY.devotionalHour, NOTIFY.devotionalMinute);
+      if (when.getTime() <= now) continue;
+      const dev = devotionalFor(devotionals, todayKey(when));
+      dated.push({ when, prio: 0, content: {
+        title: NOTIFY.devotionalTitle || "Dear Christlike 🌅",
+        body: dev?.title
+          ? `Today: "${dev.title}". Start your day with Jesus.`
+          : NOTIFY.devotionalBody || "Start your day with Jesus. Today's devotional is ready for you.",
+        data: { route: "/devotional" },
+      } });
+    }
+  }
+
+  // 3) Roots live classes: an hour before, 10 minutes before and at the start.
+  if (settings.rootsClass !== false) {
+    try {
+      const p = courseProgress(await getRoots(), "101");
+      if (p?.enrolled) p.course.weeks.forEach((w, i) => {
+        const wp = p.weeks[i];
+        if (!wp.cls || wp.attended || wp.cls.end < now) return;
+        const cls = wp.cls;
+        const link = classLink(p.course, w.id);
+        const plan: [number, string, string][] = [
+          [60, `Roots 101 · Week ${w.n} class in 1 hour`, "Get ready: notes, Bible and a quiet place. Joining from the app marks your attendance."],
+          [10, `Roots 101 · Week ${w.n} class in 10 minutes`, "Tap to open Roots and join the class."],
+          [0, `Roots 101 · Week ${w.n} class is starting`, `“${w.title}” — join now.`],
+        ];
+        for (const [m, title, body] of plan) {
+          const when = new Date(cls.start - m * 60000);
+          if (when.getTime() > now) dated.push({ when, prio: 0, content: { title, body, data: { route: "/roots", meet: link } } });
+        }
+      });
+    } catch { /* Roots not set up */ }
+  }
+
+  // 4) Scripture and affirmation pop-ups through the day, at slightly
+  //    different minutes each day so they feel natural.
   if (settings.verses !== false) {
     const count = Math.max(0, Math.min(Number(NOTIFY.dailyVerseCount) || 0, 8));
     const startH = Number(NOTIFY.verseWindowStart) || 9;
     const endH = Math.max(startH + 1, Number(NOTIFY.verseWindowEnd) || 21);
     const span = endH - startH;
+    const affirm = settings.affirmations !== false;
     let n = dayOfYear() * 7; // rotating start so consecutive days differ
     for (let day = 0; day < WINDOW_DAYS && count > 0; day++) {
-      for (let i = 0; i < count && budget > 0; i++) {
-        const hour = Math.min(startH + Math.floor((span / count) * i + span / count / 2), 22);
-        const when = dateAt(day, hour, 15);
+      for (let i = 0; i < count; i++) {
+        const slot = (span * 60) / count;
+        const mins = Math.round(startH * 60 + slot * i + ((dayOfYear() * 37 + day * 53 + i * 71) % Math.max(1, Math.floor(slot * 0.8))));
+        const when = dateAt(day, Math.min(22, Math.floor(mins / 60)), mins % 60);
         n++;
         if (when.getTime() <= now) continue;
-        const v = verses[n % verses.length];
+        const useAffirm = affirm && i % 2 === 1;
+        const v = useAffirm ? AFFIRMATIONS[n % AFFIRMATIONS.length] : verses[n % verses.length];
         if (!v?.text) continue;
-        await Notifications.scheduleNotificationAsync({
-          content: {
-            title: NOTIFY.verseTitle || "A word for you ✦",
-            body: `"${v.text}" — ${v.reference || ""}`.trim(),
-            data: { route: "/(tabs)" },
-          },
-          trigger: at(when),
-        });
-        budget--;
+        dated.push({ when, prio: 1, content: {
+          title: useAffirm ? "Speak it over your day ✦" : NOTIFY.verseTitle || "A word for you ✦",
+          body: `"${v.text}" — ${v.reference || ""}`.trim(),
+          data: { route: "/(tabs)" },
+        } });
       }
     }
   }
 
-  // 3) Custom reminders (prayer / bible study / personal) — repeat daily.
-  for (const r of reminders) {
-    // Prayer reminders carry the Google Meet link so people can join directly.
-    const isPrayer = r.prayer === true;
-    const body = isPrayer
-      ? `${r.body || "Join morning prayer now."}\nTap to join: ${CHURCH.prayerMeetLink}`
-      : r.body || "Pause and turn your heart to Him.";
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title: r.title || "Time with God",
-        body,
-        data: isPrayer
-          ? { route: "/prayer", meet: CHURCH.prayerMeetLink }
-          : r.study
-          ? { route: "/study" }
-          : { route: "/(tabs)/grow" },
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DAILY,
-        hour: r.hour,
-        minute: r.minute,
-      },
-    });
+  let budget = IOS_LIMIT - daily.length;
+  for (const d of daily) await Notifications.scheduleNotificationAsync(d);
+  dated.sort((a, b) => a.when.getTime() - b.when.getTime() || a.prio - b.prio);
+  for (const d of dated) {
+    if (budget <= 0) break;
+    await Notifications.scheduleNotificationAsync({ content: d.content, trigger: at(d.when) });
+    budget--;
   }
-
   return true;
 }
 

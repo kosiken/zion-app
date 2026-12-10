@@ -1,27 +1,33 @@
 // In-app Bible: chapters, search, bookmarks, highlights and reading position.
 //
 // Translations: the King James Version is public domain and ships inside the
-// app (works offline). NKJV, ESV, NIV, NLT and NASB are copyrighted — they can
-// only be shown through a licensed provider (e.g. API.Bible) once Zion has
-// the publishers' permission. They're listed so members know they're coming,
-// but are switched off until then. See BIBLE-TRANSLATIONS.md.
+// app (works offline). NKJV, ESV, NIV, NLT, NASB, AMPC, TPT and MSG are copyrighted — they're read live
+// through a licensed provider (src/lib/scripture.ts) once Zion's key is set. See BIBLE-TRANSLATIONS.md.
 import { KJV_BOOKS, loadKjvBook, type BibleBook, type BookText, type Testament } from "../data/kjv";
-import type { BibleState } from "@zion/models";
+import type { BibleState, VerseLink } from "@zion/models";
+import { LICENSED, isLicensed, isLicensedId, licensedChapter, type LicensedId } from "./scripture";
 
 export type { BibleBook, BookText, Testament };
 
-export type TranslationId = "KJV" | "BSB" | "NHEB" | "ASV" | "NKJV" | "ESV" | "NIV" | "NLT" | "NASB";
+export type TranslationId = "KJV" | "BSB" | "NHEB" | "ASV" | LicensedId;
 export interface Translation {
   id: TranslationId;
   name: string;
   available: boolean;
   bundled?: boolean;
   note?: string;
+  /** Publisher-owned; readable once Zion's licence key is set. */
+  licensed?: boolean;
+  owner?: string;
 }
 export interface ChapterResult {
   verses: string[];
   translation: string;
-  fallback?: boolean;
+  /** The translation that was asked for but couldn't be shown (KJV shown instead). */
+  fallback?: string | boolean;
+  /** Licensed translation with no key yet. */
+  locked?: boolean;
+  copyright?: string;
 }
 export interface CompareRow {
   id: TranslationId;
@@ -60,12 +66,17 @@ export interface SearchOptions {
 export interface LocalBibleState {
   bookmarks: BibleState["bookmarks"];
   highlights: BibleState["highlights"];
+  links: NonNullable<BibleState["links"]>;
   position: ChapterRef;
   fontSize: number;
   translation: string;
   updatedAt?: number;
   /** Reader colour scheme, saved locally only. */
   readTheme?: "night" | "paper";
+  /** Verse-by-verse or paragraph layout, saved locally only. */
+  layout?: "verses" | "flow";
+  /** Last commentary chosen in "Understand this verse". */
+  commentary?: string;
 }
 import { getJSON, setJSON } from "./storage";
 import { getFirestoreModule, firestoreInstance, authInstance } from "./firebase";
@@ -83,19 +94,20 @@ export const TRANSLATIONS: Translation[] = [
   { id: "BSB", name: "Berean Standard Bible", available: true, note: "Modern, accurate · public domain" },
   { id: "NHEB", name: "New Heart English Bible", available: true, note: "Modern, easy reading · public domain" },
   { id: "ASV", name: "American Standard Version", available: true, note: "Classic 1901 · public domain" },
-  { id: "NKJV", name: "New King James Version", available: false },
-  { id: "ESV", name: "English Standard Version", available: false },
-  { id: "NIV", name: "New International Version", available: false },
-  { id: "NLT", name: "New Living Translation", available: false },
-  { id: "NASB", name: "New American Standard Bible", available: false },
+  // Publisher-owned: read live inside the app once Zion's licence key is set
+  // (dashboard → Bible translations); until then KJV is shown.
+  ...(["NKJV", "AMPC", "TPT", "NLT", "MSG", "ESV", "NIV", "NASB"] as const).map((id): Translation => ({
+    id, name: LICENSED[id].name, owner: LICENSED[id].owner, licensed: true, get available() { return isLicensed(id); },
+  })),
 ];
-export const AVAILABLE: Translation[] = TRANSLATIONS.filter((t) => t.available);
+export const available = (): Translation[] => TRANSLATIONS.filter((t) => t.available);
 const BIBLE_BASE = "https://zion-tcog.web.app/bibles";
 const bookMem = new Map<string, BookText>(); // "BSB:43" -> chapters
 
 // Load one book of a translation (cached in memory and on the phone).
 export async function loadBook(t: string | null | undefined, bookId: number | string): Promise<BookText | null | undefined> {
   if (!t || t === "KJV") return loadKjvBook(Number(bookId));
+  if (isLicensedId(t)) throw new Error("licensed");
   const key = `${t}:${bookId}`;
   if (bookMem.has(key)) return bookMem.get(key);
   const storeKey = `zion.bible.${t}.${bookId}`;
@@ -112,6 +124,15 @@ export async function loadBook(t: string | null | undefined, bookId: number | st
 
 // Verses of a chapter in any translation (KJV fallback if offline).
 export async function getChapterIn(t: string, bookId: number | string, chapter: number | string): Promise<ChapterResult> {
+  if (isLicensedId(t)) {
+    if (!isLicensed(t)) return { verses: getChapter(bookId, chapter), translation: "KJV", fallback: t, locked: true };
+    try {
+      const r = await licensedChapter(t, Number(bookId), Number(chapter), bookById(bookId)?.name || "", getChapter(bookId, chapter).length);
+      return { verses: r.verses, translation: t, copyright: r.copyright };
+    } catch {
+      return { verses: getChapter(bookId, chapter), translation: "KJV", fallback: t };
+    }
+  }
   try {
     const book = await loadBook(t, bookId);
     const ch = book?.[Number(chapter) - 1];
@@ -123,7 +144,7 @@ export async function getChapterIn(t: string, bookId: number | string, chapter: 
 // The same verse(s) in every available translation — for "Compare".
 export async function compareVerses(bookId: number | string, chapter: number | string, from: number, to: number = from): Promise<CompareRow[]> {
   return Promise.all(
-    AVAILABLE.map(async (t) => {
+    available().map(async (t) => {
       const { verses, translation, fallback } = await getChapterIn(t.id, bookId, chapter);
       const text = verses.slice(from - 1, to).filter(Boolean).join(" ");
       return { id: t.id, name: t.name, text, ok: !fallback && translation === t.id };
@@ -209,7 +230,9 @@ export async function searchBible(query: string, { scope = "all", limit = 200, o
 }
 
 // ── Personal state: bookmarks, highlights, position, text size ─────────────
-const EMPTY: LocalBibleState = { bookmarks: {}, highlights: {}, position: { b: 43, c: 1 }, fontSize: 18, translation: "KJV" };
+// links: { "b:c:v": [{ b, c, v, v2, note, at }] } — verses a member has
+// chained together; saved on both verses so the chain works from either end.
+const EMPTY: LocalBibleState = { bookmarks: {}, highlights: {}, links: {}, position: { b: 43, c: 1 }, fontSize: 18, translation: "KJV" };
 
 export async function getBibleState(): Promise<LocalBibleState> {
   return { ...EMPTY, ...((await getJSON<Partial<LocalBibleState>>(STATE_KEY)) || {}) };
@@ -237,8 +260,8 @@ async function pushBibleState(state: LocalBibleState): Promise<void> {
   const c = cloudRef();
   if (!c) return;
   try {
-    const { bookmarks, highlights, updatedAt } = state;
-    await c.mod.setDoc(c.ref, { bookmarks, highlights, updatedAt });
+    const { bookmarks, highlights, links = {}, updatedAt } = state;
+    await c.mod.setDoc(c.ref, { bookmarks, highlights, links, updatedAt });
   } catch {
     /* offline */
   }
@@ -252,11 +275,46 @@ export async function syncBibleState() {
     const local = await getBibleState();
     const remote = snap.exists() ? (snap.data() as BibleState | undefined) : null;
     if (remote && (remote.updatedAt || 0) > (local.updatedAt || 0)) {
-      await setJSON(STATE_KEY, { ...local, bookmarks: remote.bookmarks || {}, highlights: remote.highlights || {}, updatedAt: remote.updatedAt });
+      await setJSON(STATE_KEY, { ...local, bookmarks: remote.bookmarks || {}, highlights: remote.highlights || {}, links: remote.links || local.links || {}, updatedAt: remote.updatedAt });
     } else if (local.updatedAt) {
       await pushBibleState(local);
     }
   } catch {
     /* offline */
   }
+}
+
+/** One end of a verse link: { b, c, v, v2? }. */
+export interface LinkEnd {
+  b: number;
+  c: number;
+  v: number;
+  v2?: number | null;
+}
+
+// Chain two passages together (both directions).
+export async function linkVerses(from: LinkEnd, to: LinkEnd, note = ""): Promise<LocalBibleState> {
+  const st = await getBibleState();
+  const links: LocalBibleState["links"] = { ...(st.links || {}) };
+  const add = (a: LinkEnd, z: LinkEnd) => {
+    const k = verseKey(a.b, a.c, a.v);
+    const list = (links[k] || []).filter((x) => !(x.b === z.b && x.c === z.c && x.v === z.v));
+    const item: VerseLink = { b: z.b, c: z.c, v: z.v, v2: z.v2 || null, note, at: Date.now() };
+    links[k] = [item, ...list];
+  };
+  add(from, to);
+  add(to, from);
+  return updateBibleState({ links });
+}
+export async function unlinkVerses(from: LinkEnd, to: LinkEnd): Promise<LocalBibleState> {
+  const st = await getBibleState();
+  const links: LocalBibleState["links"] = { ...(st.links || {}) };
+  const drop = (a: LinkEnd, z: LinkEnd) => {
+    const k = verseKey(a.b, a.c, a.v);
+    links[k] = (links[k] || []).filter((x) => !(x.b === z.b && x.c === z.c && x.v === z.v));
+    if (!links[k].length) delete links[k];
+  };
+  drop(from, to);
+  drop(to, from);
+  return updateBibleState({ links });
 }

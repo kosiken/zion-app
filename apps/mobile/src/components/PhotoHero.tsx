@@ -1,7 +1,8 @@
 // Full-bleed photo header with a tinted gradient that melts into the page.
 // Used across the app so every section opens with a real Zion moment.
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode, ComponentProps } from "react";
-import { View, Text, Pressable, Image, StyleSheet } from "react-native";
+import { View, Text, Pressable, Image, StyleSheet, Animated } from "react-native";
 import type { ImageSourcePropType, StyleProp, ViewStyle, ColorValue } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -27,6 +28,45 @@ export const PHOTOS = {
 
 // "City on a hill" vision artwork (scripts/vision-art.py), one per time of day.
 export const HOME_VISION = require("../../assets/vision/home-vision.jpg");
+// Home hero pictures: a different one each time the app opens, and they
+// cross-fade slowly while Home is on screen.
+export const HOME_VISIONS: ImageSourcePropType[] = [
+  HOME_VISION,
+  require("../../assets/vision/home-2.jpg"),
+  require("../../assets/vision/home-3.jpg"),
+  require("../../assets/vision/home-4.jpg"),
+  require("../../assets/vision/home-5.jpg"),
+  require("../../assets/vision/home-6.jpg"),
+];
+
+// Cycles through `sources`, cross-fading every `interval` ms. Starts at `start`.
+export interface RotatingImageProps {
+  sources: ImageSourcePropType[];
+  start?: number;
+  interval?: number;
+}
+export function RotatingImage({ sources, start = 0, interval = 12000 }: RotatingImageProps) {
+  const [ix, setIx] = useState(start % sources.length);
+  const [prev, setPrev] = useState<number | null>(null);
+  const fade = useRef(new Animated.Value(1)).current;
+  useEffect(() => setIx(start % sources.length), [start, sources.length]);
+  useEffect(() => {
+    if (sources.length < 2) return;
+    const t = setInterval(() => {
+      setIx((i) => { setPrev(i); return (i + 1) % sources.length; });
+      fade.setValue(0);
+      Animated.timing(fade, { toValue: 1, duration: 1400, useNativeDriver: true }).start(() => setPrev(null));
+    }, interval);
+    return () => clearInterval(t);
+  }, [sources.length, interval, fade]);
+  const fill = [StyleSheet.absoluteFill, { width: "100%", height: "100%" } as const];
+  return (
+    <>
+      {prev !== null && <Image source={sources[prev]} style={fill} resizeMode="cover" />}
+      <Animated.Image source={sources[ix]} style={[fill, { opacity: fade }]} resizeMode="cover" accessibilityIgnoresInvertColors />
+    </>
+  );
+}
 export const VISION = {
   morning: require("../../assets/vision/vision-dawn.jpg"),
   afternoon: require("../../assets/vision/vision-day.jpg"),
@@ -36,6 +76,7 @@ export const VISION = {
 
 /**
  * @param source   one of PHOTOS
+ * @param sources  several pictures to cross-fade through instead (starts at `start`)
  * @param tint     gradient colours, top → bottom (last should be the page colour)
  * @param height   hero height
  * @param onBack   shows a frosted back button when given
@@ -45,7 +86,10 @@ export const VISION = {
  * @param position image focal point: "top" | "center"
  */
 export interface PhotoHeroProps {
-  source: ImageSourcePropType;
+  source?: ImageSourcePropType;
+  /** Rotate through these instead of showing `source`. */
+  sources?: ImageSourcePropType[];
+  start?: number;
   tint?: GradientColors;
   height?: number;
   onBack?: () => void;
@@ -60,12 +104,14 @@ export interface PhotoHeroProps {
   top?: ReactNode;
 }
 export default function PhotoHero({
-  source, tint, height = 300, onBack, right, eyebrow, title, subtitle, children, titleSize = 30, position = "center", top,
+  source, sources, start = 0, tint, height = 300, onBack, right, eyebrow, title, subtitle, children, titleSize = 30, position = "center", top,
 }: PhotoHeroProps) {
   const grad: GradientColors = tint || ["rgba(7,17,12,0.25)", "rgba(7,17,12,0.45)", colors.scrim];
   return (
     <View style={{ minHeight: height, justifyContent: "flex-end", overflow: "hidden" }}>
-      <Image source={source} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} resizeMode="cover" accessibilityIgnoresInvertColors />
+      {sources ? <RotatingImage sources={sources} start={start} /> : (
+        <Image source={source} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} resizeMode="cover" accessibilityIgnoresInvertColors />
+      )}
       <LinearGradient colors={grad} locations={grad.length === 3 ? [0, 0.55, 1] : undefined} style={StyleSheet.absoluteFill} />
       {/* readability scrim behind the text */}
       <LinearGradient colors={["transparent", "rgba(7,17,12,0.6)", colors.scrim]} locations={[0.3, 0.72, 1]} style={StyleSheet.absoluteFill} />

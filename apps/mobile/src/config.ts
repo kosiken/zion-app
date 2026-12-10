@@ -23,6 +23,8 @@ export interface ChurchConfig {
   website: string;
   privacyPolicy: string;
   prayerMeetLink: string;
+  /** Roots weekly live class link. Blank = use the prayer Meet link. */
+  rootsClassLink: string;
 }
 
 export interface GivingConfig {
@@ -78,6 +80,8 @@ export const CHURCH: ChurchConfig = {
   privacyPolicy: "https://zion-tcog.web.app/privacy.html",
   // Morning prayer / devotion — people join directly from the app.
   prayerMeetLink: "https://meet.google.com/jwb-wats-mom",
+  // Roots weekly live class. Blank = use the prayer Meet link.
+  rootsClassLink: "",
 };
 
 // Giving / partnership (shown with tap-to-copy, like the website)
@@ -86,6 +90,41 @@ export const GIVING: GivingConfig = {
   accountName: "ZION TCOG INTERNATIONAL",
   accountNumber: "1029682071",
   note: "Thank you for sowing into the move of God at Zion.",
+};
+
+// Licensed Bible translations (see BIBLE-TRANSLATIONS.md). Keys can be pasted
+// in the Zion Admin dashboard (Bible translations) instead of here, so they
+// take effect without a new app build. Until a key is in place the app shows KJV.
+//  • ESV  — free non-commercial key from api.esv.org
+//  • NLT  — free key from api.nlt.to (Tyndale)
+//  • NKJV, AMPC, TPT, MSG, NIV, NASB — API.Bible paid plan; paste each
+//    translation's Bible ID from the API.Bible dashboard.
+export interface BibleLicences {
+  youversionKey: string;
+  youversionIds: Record<string, number | string>;
+  esvKey: string;
+  nltKey: string;
+  apiBibleKey: string;
+  apiBibleBase: string;
+  apiBibleIds: Record<string, string>;
+}
+
+export const BIBLE_LICENCES: BibleLicences = {
+  // One key for many versions: YouVersion Platform (platform.youversion.com).
+  youversionKey: process.env.EXPO_PUBLIC_YOUVERSION_KEY || "",
+  youversionIds: {},
+  esvKey: process.env.EXPO_PUBLIC_ESV_API_KEY || "",
+  nltKey: process.env.EXPO_PUBLIC_NLT_API_KEY || "",
+  apiBibleKey: process.env.EXPO_PUBLIC_API_BIBLE_KEY || "",
+  apiBibleBase: process.env.EXPO_PUBLIC_API_BIBLE_BASE || "https://rest.api.bible/v1",
+  apiBibleIds: {
+    NKJV: process.env.EXPO_PUBLIC_API_BIBLE_NKJV || "",
+    AMPC: process.env.EXPO_PUBLIC_API_BIBLE_AMPC || "",
+    TPT: process.env.EXPO_PUBLIC_API_BIBLE_TPT || "",
+    MSG: process.env.EXPO_PUBLIC_API_BIBLE_MSG || "",
+    NIV: process.env.EXPO_PUBLIC_API_BIBLE_NIV || "",
+    NASB: process.env.EXPO_PUBLIC_API_BIBLE_NASB || "",
+  },
 };
 
 // ── CONTENT SOURCE (Zion Admin dashboard → Firestore) ───────────────────────

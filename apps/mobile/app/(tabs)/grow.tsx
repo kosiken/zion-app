@@ -12,6 +12,8 @@ import { Card, Eyebrow, Button } from "../../src/components/ui";
 import { HABITS, markHabit, summary } from "../../src/lib/streaks";
 import { syncMyScore } from "../../src/lib/leaderboard";
 import type { Habit, StreakSummary } from "../../src/lib/streaks";
+import { getRoots, courseProgress } from "../../src/lib/roots";
+import type { CourseProgress } from "../../src/lib/roots";
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
@@ -20,7 +22,8 @@ export default function Grow() {
   const [stat, setStat] = useState<StreakSummary | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => setStat(await summary()), []);
+  const [roots, setRoots] = useState<CourseProgress | null>(null);
+  const refresh = useCallback(async () => { setStat(await summary()); setRoots(courseProgress(await getRoots(), "101")); }, []);
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
 
   // Devotional and Bible Study can't be ticked off with one tap: the
@@ -56,6 +59,20 @@ export default function Grow() {
         </PhotoHero>
 
         <View style={{ padding: 20 }}>
+          {/* Roots Academy — discipleship courses */}
+          <Pressable onPress={() => router.push("/roots")} style={styles.roots}>
+            <LinearGradient colors={[accents.teal + "40", accents.teal + "0A"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+            <View style={[styles.habitIcon, { backgroundColor: accents.teal + "33" }]}>
+              <MaterialCommunityIcons name="sprout" size={26} color={accents.teal} />
+            </View>
+            <View style={{ flex: 1, marginLeft: 14 }}>
+              <Text style={styles.rootsKicker}>ROOTS ACADEMY</Text>
+              <Text style={styles.habitLabel}>{roots?.graduated ? "You're rooted 🎓" : roots?.enrolled ? `Roots 101 · ${Math.round((roots.pct || 0) * 100)}% done` : "Start Roots 101"}</Text>
+              <Text style={styles.habitSub}>{roots?.enrolled ? "Lessons, quizzes and the Thursday live class" : "4 weeks to get rooted in Christ and at home in Zion"}</Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color={accents.teal} />
+          </Pressable>
+
           <Eyebrow>Today's altar</Eyebrow>
           <Text style={styles.sub}>Read today's devotional to the end, log your Bible study, and check in after you pray. All three = bonus points.</Text>
 
@@ -156,6 +173,8 @@ const styles = themed(() => ({
   statLabel: { fontFamily: fonts.body, fontSize: 10, color: onPhoto.sub, marginTop: 2, textAlign: "center" },
   sub: { fontFamily: fonts.body, fontSize: 13, color: colors.sage, marginTop: 6, marginBottom: 16 },
   habit: { marginBottom: 12 },
+  roots: { flexDirection: "row", alignItems: "center", padding: 16, borderRadius: 22, borderWidth: 1, borderColor: accents.teal + "66", overflow: "hidden", marginBottom: 24 },
+  rootsKicker: { fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.8, color: accents.teal, marginBottom: 2 },
   habitDone: { borderColor: "rgba(143,201,160,0.3)" },
   habitRow: { flexDirection: "row", alignItems: "center" },
   habitIcon: { width: 50, height: 50, borderRadius: 14, backgroundColor: "rgba(233,206,159,0.1)", alignItems: "center", justifyContent: "center" },

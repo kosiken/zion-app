@@ -7,7 +7,16 @@ needs no server.
 - **6:00 AM "Dear Christlike"** — a daily nudge to read the devotional and start the day with Jesus.
 - **Scripture pop-ups** — short verses sprinkled through the day to stir people up.
 - **Prayer / Bible-study / personal alarms** — each person sets their own times in the app
-  (Grow ▸ Reminders, or the bell icon on Home).
+  (Reminders, on the More tab).
+- **Two heads-ups before every reminder** (and before the devotional) so people can prepare —
+  30 and 10 minutes before by default (`DEFAULT_LEAD` in `src/lib/notify.ts`); each reminder's two
+  times can be changed on the Reminders screen (0–120 minutes).
+- **Faith affirmations** (`src/data/affirmations.ts`) alternate with the scripture pop-ups.
+- **Roots class reminders** — 60 min, 10 min and at the start of each Roots 101 live class.
+
+Every time the app opens, `rescheduleAll()` re-plans the next 14 days: daily repeating reminders
+and heads-ups first, then dated items (devotional prompts, Roots classes, verses, affirmations),
+nearest first, cut to iOS's limit of 64 pending notifications.
 
 People control all of these with simple toggles on the **Reminders** screen. On first launch the
 phone asks permission to send notifications.

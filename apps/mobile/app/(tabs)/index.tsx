@@ -13,14 +13,14 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors, fonts, radius, accents, dayMood, themed, onPhoto } from "../../src/theme";
 const DEAR_CHRISTLIKE = require("../../assets/brand/dear-christlike-gold.png");
-import PhotoHero, { PHOTOS, GlassButton, PhotoBox, HOME_VISION } from "../../src/components/PhotoHero";
+import PhotoHero, { PHOTOS, GlassButton, PhotoBox, HOME_VISIONS } from "../../src/components/PhotoHero";
 
 import { CHURCH, FEATURES } from "../../src/config";
 import { loadContent, todaysDevotional, verseOfMoment, readingMinutes } from "../../src/lib/content";
 import { summary, lastSevenDays } from "../../src/lib/streaks";
 import { prettyDate, shortDate, todayKey } from "../../src/lib/dates";
-import { getJSON, KEYS } from "../../src/lib/storage";
-import { ACTIVITY, loadFeed, timeAgo, communityAvailable, reactionFor, myAmens, setAmen, summariseToday, PREVIEW_FEED } from "../../src/lib/community";
+import { getJSON, setJSON, KEYS } from "../../src/lib/storage";
+import { ACTIVITY, ensureAvatarPublished, loadFeed, timeAgo, communityAvailable, reactionFor, myAmens, setAmen, summariseToday, PREVIEW_FEED } from "../../src/lib/community";
 import * as Haptics from "expo-haptics";
 
 function firstName(full: string | null | undefined) {
@@ -35,7 +35,22 @@ function greeting() {
   return "Good evening";
 }
 
+// A new hero picture each time the app opens (not on every tab switch).
+let heroPick: number | null = null;
+async function nextHero(): Promise<number> {
+  if (heroPick === null) {
+    const last = await getJSON<number>("zion.heroIx");
+    heroPick = typeof last === "number" && Number.isFinite(last)
+      ? (last + 1) % HOME_VISIONS.length
+      : Math.floor(Math.random() * HOME_VISIONS.length);
+    setJSON("zion.heroIx", heroPick);
+  }
+  return heroPick;
+}
+
 export default function Home() {
+  const [heroStart, setHeroStart] = useState(heroPick ?? 0);
+  useEffect(() => { nextHero().then(setHeroStart); }, []);
   const router = useRouter();
   const [content, setContent] = useState<ContentBundle | null>(null);
   const [stat, setStat] = useState<StreakSummary | null>(null);
@@ -57,12 +72,14 @@ export default function Home() {
   const refreshLocal = useCallback(async () => {
     setStat(await summary());
     setWeek(await lastSevenDays());
-    setProfile((await getJSON<LocalProfile>(KEYS.profile)) || {});
+    const prof = (await getJSON<LocalProfile>(KEYS.profile)) || {};
+    setProfile(prof);
+    ensureAvatarPublished(prof).catch(() => {});
     const read = (await getJSON<Record<string, boolean>>(KEYS.readDevotionals)) || {};
     setDevRead(!!read[todayKey()]);
     if (communityAvailable()) {
       try {
-        const rows = (await loadFeed(40)) || [];
+        const rows = ((await loadFeed(40)) || []).map((r) => (r.mine && !r.avatar && prof.photo ? { ...r, avatar: prof.photo } : r));
         setFamily(rows);
         setReacted(await myAmens(rows.slice(0, 4).map((r) => r.id)));
       } catch { /* offline */ }
@@ -103,7 +120,8 @@ export default function Home() {
       >
         {/* Hero — real Zion worship, tinted by the time of day */}
         <PhotoHero
-          source={HOME_VISION}
+          sources={HOME_VISIONS}
+          start={heroStart}
           tint={["rgba(7,17,12,0.35)", "rgba(7,17,12,0)", colors.scrim]}
           height={600}
           top={<View>
@@ -210,7 +228,7 @@ export default function Home() {
             <QuickAction icon="notebook-outline" label="Journal" color={accents.teal} onPress={() => router.push("/journal")} />
             <QuickAction icon="pen" label="Notes" color={accents.violet} onPress={() => router.push("/sermon-note")} />
             <QuickAction icon="trophy" label="Leaders" color={accents.ember} onPress={() => router.push("/leaderboard")} />
-            <QuickAction icon="bell-ring" label="Reminders" color={accents.sky} onPress={() => router.push("/reminders")} />
+            <QuickAction icon="sprout" label="Roots" color={accents.teal} onPress={() => router.push("/roots")} />
           </View>
 
           {/* Your Tribe — a live overview: who showed up today + the latest moments, react right here */}

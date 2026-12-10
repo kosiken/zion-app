@@ -14,6 +14,8 @@ export const NAV = [
   { href: "/sermons", label: "Sermons", icon: "▶", hint: "Weekly" },
   { href: "/events", label: "Events", icon: "◆" },
   { href: "/verses", label: "Scripture bank", icon: "❝" },
+  { href: "/roots", label: "Roots Academy", icon: "✿" },
+  { href: "/bible", label: "Bible translations", icon: "✚" },
   { href: "/community", label: "Your Tribe", icon: "♥" },
   { href: "/trivia", label: "Trivia", icon: "?" },
   { href: "/leaderboard", label: "Leaderboard", icon: "★" },

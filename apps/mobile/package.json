@@ -1,6 +1,6 @@
 {
   "name": "@zion/mobile",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
@@ -46,6 +46,7 @@
     "expo-web-browser": "~58.1.0",
     "firebase": "13.0.0",
     "html2canvas-pro": "^2.6.6",
+    "qrcode": "^1.5.4",
     "query-string": "^9.5.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -63,8 +64,9 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.0",
-    "firebase-tools": "^15.37.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "~19.3.0",
+    "firebase-tools": "^15.37.0",
     "typescript": "~6.0.3"
   },
   "private": true

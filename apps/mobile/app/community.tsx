@@ -8,7 +8,9 @@ import * as Haptics from "expo-haptics";
 import { colors, fonts, radius, themed } from "../src/theme";
 import { Card } from "../src/components/ui";
 import PhotoHero, { PHOTOS } from "../src/components/PhotoHero";
-import { ACTIVITY, loadFeed, myAmens, setAmen, summariseToday, timeAgo, communityAvailable, reactionFor, PREVIEW_FEED } from "../src/lib/community";
+import { getJSON, KEYS } from "../src/lib/storage";
+import type { LocalProfile } from "../src/lib/profile";
+import { ACTIVITY, ensureAvatarPublished, loadFeed, myAmens, setAmen, summariseToday, timeAgo, communityAvailable, reactionFor, PREVIEW_FEED } from "../src/lib/community";
 import type { FeedRow } from "../src/lib/community";
 import type { ActivityType } from "@zion/models";
 
@@ -19,6 +21,10 @@ const PREVIEW = PREVIEW_FEED;
 export default function Community() {
   const router = useRouter();
   const [rows, setRows] = useState<FeedRow[] | null>(null);
+  const [myPhoto, setMyPhoto] = useState("");
+  useFocusEffect(useCallback(() => {
+    getJSON<LocalProfile>(KEYS.profile).then((p) => { setMyPhoto(p?.photo || ""); ensureAvatarPublished(p).catch(() => {}); });
+  }, []));
   const [amened, setAmened] = useState<Record<string, boolean>>({});
   const [preview, setPreview] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -91,8 +97,8 @@ export default function Community() {
           const react = reactionFor(a.type);
           return (
             <Card style={styles.item}>
-              {a.avatar ? (
-                <Image source={{ uri: a.avatar }} style={styles.avatar} />
+              {a.avatar || (a.mine && myPhoto) ? (
+                <Image source={{ uri: a.avatar || myPhoto }} style={styles.avatar} />
               ) : (
                 <View style={styles.avatar}><Text style={styles.initial}>{(a.name || "?")[0].toUpperCase()}</Text></View>
               )}
